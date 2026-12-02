@@ -8,11 +8,13 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<!-- Judul halaman -->
 <header>
   <h1>TembakauGacor</h1>
   <p>Simulasi interaktif pertumbuhan daun tembakau berdasarkan curah hujan &middot; Pycairo &middot; Scene Graph &middot; L-system</p>
 </header>
 <main>
+  <!-- KIRI: gambar tanaman. Ada dua <img> bertumpuk untuk efek memudar saat berganti gambar. -->
   <section class="kiri">
     <div class="kanvas">
       <img id="gambarB" alt="" aria-hidden="true">
@@ -21,7 +23,9 @@
       <div id="status" class="status" role="status"></div>
     </div>
   </section>
+  <!-- KANAN: panel kontrol dan hasil simulasi -->
   <section class="kanan">
+    <!-- 1. Pilihan fase. Tombol fase dibuat oleh app.js dari /api/fase. -->
     <div class="blok">
       <h2>Fase pertumbuhan</h2>
       <div id="chips" class="chips"></div>
@@ -32,6 +36,7 @@
       </div>
     </div>
 
+    <!-- 2. Curah hujan: dari data BPS atau diatur manual dengan slider -->
     <div class="blok">
       <h2>Cuaca <span class="kecil">&middot; data curah hujan BPS Kabupaten Jember</span></h2>
       <div class="pilih">
@@ -41,11 +46,10 @@
       </div>
       <p id="ketdata" class="kecil ket"></p>
       <label class="geser">Curah hujan: <b id="v_hujan">100</b> mm/bulan
-        <input type="range" id="hujan" min="0" max="5000" step="0.1" value="100"></label>
-      <label class="geser">Seed acak: <b id="v_seed">1</b>
-        <input type="range" id="seed" min="1" max="50" step="1" value="1"></label>
+        <input type="range" id="hujan" min="0" max="500" step="0.1" value="100"></label>
     </div>
 
+    <!-- 3. Hasil simulasi, diisi oleh app.js dari /api/info -->
     <div class="blok">
       <div class="hasil">
         <div class="kartu"><b id="o_indeks">-</b><span>Indeks simulasi</span></div>
@@ -56,6 +60,7 @@
       <ul id="o_catatan"></ul>
     </div>
 
+    <!-- 4. Tombol tambahan -->
     <div class="aksi">
       <button id="bukaScene" class="kedua">Scene graph</button>
       <button id="bukaModel" class="kedua">Tentang model</button>
@@ -64,6 +69,7 @@
   </section>
 </main>
 
+<!-- Jendela pop-up (dialog). Tombol "Tutup" memakai form method="dialog" sehingga tidak perlu JavaScript. -->
 <dialog id="dlgScene" aria-labelledby="judulScene">
   <h2 id="judulScene">Struktur scene graph</h2>
   <div id="o_node" class="kecil"></div>

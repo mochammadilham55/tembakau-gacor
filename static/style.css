@@ -1,71 +1,409 @@
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,Arial,sans-serif;background:#eef4e8;color:#233;overflow-wrap:anywhere}
-header{background:linear-gradient(90deg,#26603a,#4c8c46);color:#fff;padding:10px 16px}
-header h1{margin:0;font-size:1.3rem}header p{margin:2px 0 0;font-size:.8rem;opacity:.88}
-main{display:flex;flex-direction:column;gap:12px;padding:12px;max-width:1300px;margin:auto}
-.kiri,.kanan{min-width:0}
-.kanan{display:flex;flex-direction:column;gap:10px;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 6px #0002}
-.kanvas{position:relative;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px #0003;background:#9bc;aspect-ratio:960/640}
-.kanvas img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s ease}
-#gambarB{opacity:0}#gambarA{opacity:1}
-.badge{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);background:#fffd;border-radius:8px;padding:5px 10px;font-size:.85rem;font-weight:600;color:#1d4a2b}
-.status{position:absolute;left:10px;bottom:8px;font-size:.78rem;color:#fff;text-shadow:0 1px 2px #000}
-.status:empty{display:none}
-h2{font-size:.95rem;margin:0 0 6px}h2 .kecil{font-weight:400}
-h3{font-size:.9rem;margin:14px 0 4px}
-.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.chip{padding:6px 2px;border:0;border-radius:8px;background:#e3ece0;color:#456;font-size:.7rem;cursor:pointer;line-height:1.2;overflow-wrap:normal}
-.chip.on{background:#e8ba3a;color:#3a2a05;font-weight:700}
-.nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-top:6px}
-button,.kedua{padding:8px 12px;font-size:.88rem;border:0;border-radius:8px;background:#2f6b3a;color:#fff;cursor:pointer;font-family:inherit}
-button:disabled{opacity:.45;cursor:default}
-button.putar{background:#1f5a8a}
-label{display:block;font-size:.85rem}
-input[type=range],select{width:100%;margin:3px 0 0}select{padding:5px;font-family:inherit;min-width:0}
-.pilih{display:grid;grid-template-columns:1fr 2fr 1.4fr;gap:6px}
-.ket{margin:5px 0 4px;min-height:1.2em}
-.geser{margin-top:6px}
-.hasil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.kartu{background:#edf5ea;border-radius:10px;padding:6px 4px;text-align:center}
-.kartu b{display:block;font-size:1.05rem;color:#26603a}.kartu span{font-size:.68rem;color:#678}
-.ciri{font-size:.85rem;margin:8px 0 2px;font-weight:600}
-#o_catatan{margin:2px 0 0;padding-left:18px;font-size:.8rem;line-height:1.3;color:#8a3a1a}
-.kecil{font-size:.75rem;color:#678}
-.aksi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:auto}
-.kedua{background:#e3ece0;color:#26603a;text-align:center;text-decoration:none;font-size:.82rem;padding:7px 6px}
-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);border:0;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0005;color:#233}
-dialog::backdrop{background:#0006}
-dialog p{font-size:.85rem;line-height:1.45;margin:4px 0}
-dialog form{margin-top:12px;text-align:right}
-pre{font-size:.72rem;overflow:auto;background:#eee;padding:8px;border-radius:6px;max-height:55dvh;margin:6px 0 0}
-button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #1f5a8a;outline-offset:2px}
+/* =====================================================================
+   TembakauGacor - tampilan halaman
+   Urutan: gaya umum (untuk HP) -> penyesuaian laptop -> penyesuaian HP kecil
+   ===================================================================== */
 
-/* Laptop/desktop: seluruh aplikasi muat satu layar, tanpa gulir */
-@media (min-width:900px) and (min-height:500px){
-  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  header{display:flex;align-items:baseline;gap:14px;padding:8px 18px}
-  header p{margin:0}
-  main{flex:1;min-height:0;width:100%;max-width:1600px;display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,30vw,420px)}
-  .kiri{container-type:size;min-height:0;display:flex;align-items:center;justify-content:center}
-  .kanvas{width:min(100cqw,150cqh)}
-  .kanan{min-height:0;overflow:auto}
-  .ket{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Gaya umum ---------- */
+
+/* Lebar elemen sudah termasuk padding dan border, sehingga lebih mudah dihitung */
+* {
+  box-sizing: border-box;
 }
-/* Laptop dengan layar pendek (mis. 1366x768 dengan bilah browser) */
-@media (min-width:900px) and (max-height:720px){
-  main{padding:8px 12px;gap:10px}
-  .kanan{gap:7px;padding:10px 12px}
-  h2{margin-bottom:4px}
-  .chip{padding:4px 2px}
-  button{padding:6px 10px}
-  .geser{margin-top:3px}
-  .kartu{padding:4px}
-  .ciri{margin-top:5px}
-  #o_catatan{font-size:.76rem}
+
+body {
+  margin: 0;
+  font-family: system-ui, Arial, sans-serif;
+  background: #eef4e8;
+  color: #233;
+  overflow-wrap: anywhere;   /* kata yang sangat panjang dipotong agar tidak melebar ke samping */
 }
-@media (max-width:480px){
-  main{padding:8px}
-  .pilih{grid-template-columns:1fr 1fr}.pilih label:nth-child(2){grid-column:1/-1;grid-row:1}
-  .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .badge{font-size:.72rem}
+
+/* ---------- Judul halaman ---------- */
+header {
+  background: linear-gradient(90deg, #26603a, #4c8c46);
+  color: #fff;
+  padding: 10px 16px;
+}
+header h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+header p {
+  margin: 2px 0 0;
+  font-size: .8rem;
+  opacity: .88;
+}
+
+/* ---------- Tata letak utama ---------- */
+/* Di HP: gambar (kiri) di atas, panel kontrol (kanan) di bawahnya */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  max-width: 1300px;
+  margin: auto;
+}
+.kiri,
+.kanan {
+  min-width: 0;   /* mencegah isi panel memaksa halaman melebar */
+}
+.kanan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 6px #0002;
+}
+
+/* ---------- Gambar tanaman ---------- */
+/* Kotak gambar selalu berukuran 3:2, sama seperti gambar 960 x 640 */
+.kanvas {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px #0003;
+  background: #9bc;
+  aspect-ratio: 960 / 640;
+}
+/* Dua gambar ditumpuk untuk efek memudar saat berganti */
+.kanvas img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: opacity .6s ease;
+}
+#gambarB {
+  opacity: 0;
+}
+#gambarA {
+  opacity: 1;
+}
+/* Label nama fase di pojok kiri atas gambar */
+.badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  max-width: calc(100% - 20px);
+  background: #fffd;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: .85rem;
+  font-weight: 600;
+  color: #1d4a2b;
+}
+/* Tulisan "Merender..." di pojok kiri bawah gambar */
+.status {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-size: .78rem;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.status:empty {
+  display: none;
+}
+
+/* ---------- Teks judul bagian ---------- */
+h2 {
+  font-size: .95rem;
+  margin: 0 0 6px;
+}
+h2 .kecil {
+  font-weight: 400;
+}
+h3 {
+  font-size: .9rem;
+  margin: 14px 0 4px;
+}
+
+/* ---------- Tombol fase ---------- */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));   /* 5 kolom sama lebar */
+  gap: 5px;
+}
+.chip {
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: #e3ece0;
+  color: #456;
+  font-size: .7rem;
+  cursor: pointer;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+.chip.on {   /* fase yang sedang dipilih */
+  background: #e8ba3a;
+  color: #3a2a05;
+  font-weight: 700;
+}
+/* Baris tombol: [<-] [Putar semua fase] [->] */
+.nav {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* ---------- Tombol umum ---------- */
+button,
+.kedua {
+  padding: 8px 12px;
+  font-size: .88rem;
+  border: 0;
+  border-radius: 8px;
+  background: #2f6b3a;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+button.putar {
+  background: #1f5a8a;
+}
+
+/* ---------- Pilihan data dan slider ---------- */
+label {
+  display: block;
+  font-size: .85rem;
+}
+input[type=range],
+select {
+  width: 100%;
+  margin: 3px 0 0;
+}
+select {
+  padding: 5px;
+  font-family: inherit;
+  min-width: 0;
+}
+/* Tahun, Kecamatan, Bulan dalam satu baris */
+.pilih {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.4fr;
+  gap: 6px;
+}
+.ket {   /* keterangan data di bawah pilihan */
+  margin: 5px 0 4px;
+  min-height: 1.2em;
+}
+.geser {
+  margin-top: 6px;
+}
+
+/* ---------- Hasil simulasi ---------- */
+.hasil {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.kartu {
+  background: #edf5ea;
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.kartu b {
+  display: block;
+  font-size: 1.05rem;
+  color: #26603a;
+}
+.kartu span {
+  font-size: .68rem;
+  color: #678;
+}
+.ciri {
+  font-size: .85rem;
+  margin: 8px 0 2px;
+  font-weight: 600;
+}
+#o_catatan {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: .8rem;
+  line-height: 1.3;
+  color: #8a3a1a;
+}
+.kecil {
+  font-size: .75rem;
+  color: #678;
+}
+
+/* ---------- Tombol bawah: Scene graph, Tentang model, Unduh PNG ---------- */
+.aksi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: auto;   /* didorong ke bagian paling bawah panel */
+}
+.kedua {
+  background: #e3ece0;
+  color: #26603a;
+  text-align: center;
+  text-decoration: none;
+  font-size: .82rem;
+  padding: 7px 6px;
+}
+
+/* ---------- Jendela pop-up (dialog) ---------- */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  border: 0;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 8px 30px #0005;
+  color: #233;
+}
+dialog::backdrop {   /* latar gelap di belakang dialog */
+  background: #0006;
+}
+dialog p {
+  font-size: .85rem;
+  line-height: 1.45;
+  margin: 4px 0;
+}
+dialog form {
+  margin-top: 12px;
+  text-align: right;
+}
+pre {
+  font-size: .72rem;
+  overflow: auto;
+  background: #eee;
+  padding: 8px;
+  border-radius: 6px;
+  max-height: 55dvh;
+  margin: 6px 0 0;
+}
+
+/* Garis fokus saat memakai keyboard (tombol Tab) */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 3px solid #1f5a8a;
+  outline-offset: 2px;
+}
+
+
+/* =====================================================================
+   Laptop/desktop (lebar minimal 900px): seluruh aplikasi muat satu layar,
+   tanpa gulir ke bawah maupun ke samping
+   ===================================================================== */
+@media (min-width: 900px) and (min-height: 500px) {
+  body {
+    height: 100vh;
+    height: 100dvh;      /* tinggi layar yang benar-benar terlihat */
+    overflow: hidden;    /* halaman tidak bisa digulir */
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 8px 18px;
+  }
+  header p {
+    margin: 0;
+  }
+  /* Dua kolom: gambar (sisa lebar) dan panel kontrol (330-420px) */
+  main {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 1600px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 30vw, 420px);
+  }
+  /* container-type membuat ukuran kolom kiri bisa dipakai lewat satuan cqw/cqh */
+  .kiri {
+    container-type: size;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Gambar sebesar mungkin, tetapi tidak melebihi lebar (100cqw) maupun tinggi kolom (150cqh = tinggi x 3/2) */
+  .kanvas {
+    width: min(100cqw, 150cqh);
+  }
+  .kanan {
+    min-height: 0;
+    overflow: auto;
+  }
+  /* Keterangan data dibuat satu baris dengan "..." agar panel tidak memanjang */
+  .ket {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Laptop dengan layar pendek (misalnya 1366 x 768 dikurangi bilah browser): jarak dirapatkan */
+@media (min-width: 900px) and (max-height: 720px) {
+  main {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  .kanan {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  h2 {
+    margin-bottom: 4px;
+  }
+  .chip {
+    padding: 4px 2px;
+  }
+  button {
+    padding: 6px 10px;
+  }
+  .geser {
+    margin-top: 3px;
+  }
+  .kartu {
+    padding: 4px;
+  }
+  .ciri {
+    margin-top: 5px;
+  }
+  #o_catatan {
+    font-size: .76rem;
+  }
+}
+
+/* =====================================================================
+   HP kecil (lebar maksimal 480px)
+   ===================================================================== */
+@media (max-width: 480px) {
+  main {
+    padding: 8px;
+  }
+  /* Kecamatan satu baris penuh, Tahun dan Bulan berdampingan di bawahnya */
+  .pilih {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pilih label:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));   /* tombol fase 3 kolom */
+  }
+  .badge {
+    font-size: .72rem;
+  }
 }

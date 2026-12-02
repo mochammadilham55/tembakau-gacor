@@ -42,14 +42,21 @@ Model hanya memakai **curah hujan bulanan (mm/bulan)**; variabel suhu sudah diha
 - `data/iklim_contoh.csv`: data SINTETIS lama, tidak lagi dipakai aplikasi.
 
 ## Asumsi model (bukan data resmi)
-Kisaran optimum hujan (60-180 mm/bulan), ambang batas (0-450 mm), rentang hari tiap fase,
-serta sensitivitas per fase ada di `graphics/growth.py`. Ganti dengan nilai dari literatur budidaya
-tembakau dan kutip di daftar pustaka.
+Kebutuhan air tiap fase = Kc FAO x ET0 asumsi (4 mm/hari x 30 hari). Stres kering = 1 - hujan/kebutuhan air;
+stres basah naik dari 180 mm hingga penuh pada 450 mm/bulan. Semua angka ada di `graphics/growth.py`
+(`ASUMSI` dan `FASE`) dan dijelaskan di [catatan validasi](docs/validasi_parameter.md).
+Di halaman web, slider curah hujan mode manual dibatasi 0-500 mm; nilai data BPS boleh lebih dari itu.
 
 ## Struktur
 ```
-app.py           route Flask (/, /render.png, /api/info, /api/fase, /api/data)
-graphics/        scene.py, lsystem.py, growth.py, tanaman.py, lingkungan.py, renderer.py, util.py
+app.py                  server Flask (/, /render.png, /api/info, /api/fase, /api/data)
+graphics/growth.py      model air: curah hujan -> stres, vigor, indeks kondisi
+graphics/lsystem.py     aturan L-system (bentuk batang dan daun)
+graphics/scene.py       kelas Node untuk scene graph (transformasi induk -> anak)
+graphics/tanaman.py     ruas batang, daun, bunga; merakit tanaman dari string L-system
+graphics/lingkungan.py  langit, tanah, akar, cuaca
+graphics/renderer.py    menyusun adegan dan menggambarnya menjadi PNG dengan Pycairo
+graphics/util.py        fungsi bantu (clamp, campur warna)
 tools/           konversi_bps.py (tabel BPS -> data/iklim_jember.csv)
 templates/ static/ data/ (data/bps = tabel asli BPS)
 ```

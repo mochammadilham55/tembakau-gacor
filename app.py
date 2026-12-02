@@ -1,4 +1,16 @@
+"""Server web Flask untuk TembakauGacor.
+
+Alamat yang tersedia:
+  /             halaman utama
+  /render.png   gambar tanaman hasil Pycairo
+  /api/info     kondisi tanaman dan struktur scene graph (JSON)
+  /api/fase     daftar lima fase (JSON)
+  /api/data     data curah hujan BPS per kecamatan (JSON)
+
+Jalankan dengan: python app.py, lalu buka http://127.0.0.1:5000
+"""
 import csv
+import math
 import os
 from functools import lru_cache
 
@@ -11,23 +23,32 @@ app = Flask(__name__)
 DATA_CSV = os.path.join(os.path.dirname(__file__), "data", "iklim_jember.csv")
 
 
-def _angka(nama, default, lo, hi):
+def ambil_angka(nama, bawaan, terkecil, terbesar):
+    """Membaca angka dari alamat URL, misalnya ?hujan=120.
+
+    Jika kosong, bukan angka, NaN, atau tak hingga, dipakai nilai bawaan.
+    Hasilnya selalu dibatasi antara `terkecil` dan `terbesar`.
+    """
     try:
-        v = float(request.args.get(nama, default))
+        nilai = float(request.args.get(nama, bawaan))
     except (TypeError, ValueError):
-        v = default
-    if v != v or v in (float("inf"), float("-inf")):
-        v = default
-    return max(lo, min(hi, v))
+        nilai = bawaan
+    if not math.isfinite(nilai):
+        nilai = bawaan
+    return max(terkecil, min(terbesar, nilai))
 
 
-def _params():
-    return (int(_angka("fase", 0, 0, len(FASE) - 1)), _angka("hujan", 100, 0, MAX_HUJAN),
-            int(_angka("seed", 1, 0, 99999)))
+def ambil_parameter():
+    """Membaca fase, hujan, dan seed dari URL."""
+    fase = int(ambil_angka("fase", 0, 0, len(FASE) - 1))
+    hujan = ambil_angka("hujan", 100, 0, MAX_HUJAN)
+    seed = int(ambil_angka("seed", 1, 0, 99999))
+    return fase, hujan, seed
 
 
 @lru_cache(maxsize=1)
 def muat_data():
+    """Membaca CSV curah hujan sekali saja, lalu disimpan di memori."""
     with open(DATA_CSV, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
@@ -39,21 +60,24 @@ def index():
 
 @app.route("/render.png")
 def render():
-    fase, hujan, seed = _params()
-    return Response(render_png(fase, hujan, seed), mimetype="image/png",
-                    headers={"Cache-Control": "no-store"})
+    fase, hujan, seed = ambil_parameter()
+    gambar = render_png(fase, hujan, seed)
+    return Response(gambar, mimetype="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.route("/api/info")
 def info():
-    fase, hujan, seed = _params()
-    k, jumlah, pohon = info_scene(fase, hujan, seed)
-    return jsonify({"kondisi": k, "jumlah_node": jumlah, "scene_graph": pohon})
+    fase, hujan, seed = ambil_parameter()
+    kondisi, jumlah_node, pohon = info_scene(fase, hujan, seed)
+    return jsonify({"kondisi": kondisi, "jumlah_node": jumlah_node, "scene_graph": pohon})
 
 
 @app.route("/api/fase")
 def fase_list():
-    return jsonify([{"no": i + 1, "nama": f["nama"], "hari": f["hari"], "ciri": f["ciri"]} for i, f in enumerate(FASE)])
+    daftar = []
+    for i, f in enumerate(FASE):
+        daftar.append({"no": i + 1, "nama": f["nama"], "hari": f["hari"], "ciri": f["ciri"]})
+    return jsonify(daftar)
 
 
 @app.route("/api/data")
@@ -65,4 +89,5 @@ def data():
 
 
 if __name__ == "__main__":
+    # Mode debug hanya aktif jika variabel lingkungan FLASK_DEBUG=1
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1", port=5000)
