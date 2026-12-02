@@ -1,122 +1,334 @@
-const $ = id => document.getElementById(id);
-const sliders = ["hujan", "seed"];
-let fase = 0, daftarFase = [], dataBulan = [], timer = null, tunda = null, versi = 0, depan = "A";
+// =====================================================================
+// TembakauGacor - kode JavaScript halaman web
+//
+// Tugas file ini:
+// 1. Mengambil daftar fase dan data curah hujan dari server (Flask).
+// 2. Saat pengguna mengubah fase atau curah hujan, meminta gambar baru
+//    (/render.png) dan informasi kondisi tanaman (/api/info).
+// 3. Menampilkan hasilnya di halaman.
+// =====================================================================
 
-function query() {
-  return "fase=" + fase + "&" + sliders.map(s => s + "=" + $(s).value).join("&");
+// Fungsi singkat untuk mengambil elemen HTML berdasarkan id.
+// Contoh: $("hujan") sama dengan document.getElementById("hujan")
+function $(id) {
+  return document.getElementById(id);
 }
 
-function tampilGambar(url, v) {
-  const belakang = $(depan === "A" ? "gambarB" : "gambarA"), muka = $(depan === "A" ? "gambarA" : "gambarB");
-  belakang.onload = () => {
-    if (v !== versi) return;
-    belakang.style.opacity = 1; muka.style.opacity = 0; depan = depan === "A" ? "B" : "A";
+// Batas slider curah hujan pada mode manual (mm/bulan).
+// Pada mode data BPS, batas slider mengikuti nilai data (bisa lebih dari 500).
+const MAKS_MANUAL = 500;
+
+// ----- Keadaan (state) aplikasi -----
+let fase = 0;            // fase yang sedang dipilih (0 sampai 4)
+let daftarFase = [];     // daftar fase dari /api/fase
+let dataBulan = [];      // data curah hujan dari /api/data
+let timerPutar = null;   // timer tombol "Putar semua fase"
+let timerTunda = null;   // timer agar slider tidak merender setiap milidetik
+let nomorPermintaan = 0; // untuk mengabaikan jawaban server yang sudah kedaluwarsa
+let gambarDepan = "A";   // gambar yang sedang terlihat: "A" atau "B"
+
+
+// =====================================================================
+// Bagian 1: memperbarui gambar dan informasi
+// =====================================================================
+
+// Menyusun parameter URL, misalnya "fase=2&hujan=120"
+function buatQuery() {
+  return "fase=" + fase + "&hujan=" + $("hujan").value;
+}
+
+// Ada dua <img> bertumpuk. Gambar baru dimuat di <img> belakang,
+// lalu ditukar dengan efek memudar agar pergantian terlihat halus.
+function tampilkanGambar(url, nomor) {
+  const idBelakang = gambarDepan === "A" ? "gambarB" : "gambarA";
+  const idDepan = gambarDepan === "A" ? "gambarA" : "gambarB";
+  const belakang = $(idBelakang);
+  const depan = $(idDepan);
+
+  belakang.onload = function () {
+    if (nomor !== nomorPermintaan) return; // sudah ada permintaan yang lebih baru
+    belakang.style.opacity = 1;
+    depan.style.opacity = 0;
+    gambarDepan = gambarDepan === "A" ? "B" : "A";
     $("status").textContent = "";
     $("unduh").href = url;
   };
-  belakang.onerror = () => { if (v === versi) $("status").textContent = "Gagal merender gambar."; };
+  belakang.onerror = function () {
+    if (nomor === nomorPermintaan) $("status").textContent = "Gagal merender gambar.";
+  };
   belakang.src = url;
 }
 
+// Menampilkan kondisi tanaman yang diterima dari /api/info
+function tampilkanInfo(hasil) {
+  const kondisi = hasil.kondisi;
+  $("badge").textContent = "Fase " + (kondisi.fase + 1) + ": " + kondisi.nama + " (" + kondisi.hari + ")";
+  $("o_indeks").textContent = kondisi.indeks_kondisi + "/100";
+  $("o_daun").textContent = kondisi.jumlah_daun;
+  $("o_mutu").textContent = kondisi.kategori_simulasi;
+  $("o_ciri").textContent = kondisi.ciri;
+
+  // Catatan ditampilkan sebagai daftar <li>
+  $("o_catatan").innerHTML = "";
+  for (const kalimat of kondisi.catatan) {
+    const li = document.createElement("li");
+    li.textContent = kalimat;
+    $("o_catatan").appendChild(li);
+  }
+
+  $("o_node").textContent = "Jumlah node: " + hasil.jumlah_node;
+  $("o_tree").textContent = tulisPohon(hasil.scene_graph, 0);
+}
+
+// Dipanggil jika /api/info gagal
+function tampilkanGagal() {
+  for (const id of ["o_indeks", "o_daun", "o_mutu", "o_ciri", "o_node", "o_tree"]) {
+    $(id).textContent = "-";
+  }
+  $("o_catatan").textContent = "Informasi simulasi gagal dimuat.";
+}
+
+// Fungsi utama: dipanggil setiap kali fase atau curah hujan berubah
 function perbarui() {
-  sliders.forEach(s => $("v_" + s).textContent = $(s).value);
-  const q = query(), v = ++versi;
+  $("v_hujan").textContent = $("hujan").value;
+  const query = buatQuery();
+  nomorPermintaan = nomorPermintaan + 1;
+  const nomor = nomorPermintaan;
+
+  // 1. Minta gambar baru. "t=" + waktu agar browser tidak memakai gambar lama dari cache.
   $("status").textContent = "Merender...";
-  tampilGambar("/render.png?" + q + "&t=" + Date.now(), v);
-  document.querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("on", i === fase));
-  fetch("/api/info?" + q).then(r => { if (!r.ok) throw Error("API"); return r.json(); }).then(d => {
-    if (v !== versi) return;
-    const k = d.kondisi;
-    $("badge").textContent = "Fase " + (k.fase + 1) + ": " + k.nama + " (" + k.hari + ")";
-    $("o_indeks").textContent = k.indeks_kondisi + "/100";
-    $("o_daun").textContent = k.jumlah_daun;
-    $("o_mutu").textContent = k.kategori_simulasi;
-    $("o_ciri").textContent = k.ciri;
-    $("o_catatan").innerHTML = "";
-    k.catatan.forEach(c => { const li = document.createElement("li"); li.textContent = c; $("o_catatan").appendChild(li); });
-    $("o_node").textContent = "Jumlah node: " + d.jumlah_node;
-    $("o_tree").textContent = tulisPohon(d.scene_graph, 0);
-  }).catch(() => { if (v === versi) { ["o_indeks","o_daun","o_mutu","o_ciri","o_node","o_tree"].forEach(id => $(id).textContent = "-"); $("o_catatan").textContent = "Informasi simulasi gagal dimuat."; } });
+  tampilkanGambar("/render.png?" + query + "&t=" + Date.now(), nomor);
+
+  // 2. Tandai tombol fase yang aktif
+  const tombolFase = document.querySelectorAll(".chip");
+  tombolFase.forEach(function (tombol, i) {
+    tombol.classList.toggle("on", i === fase);
+  });
+
+  // 3. Minta informasi kondisi tanaman
+  fetch("/api/info?" + query)
+    .then(function (jawaban) {
+      if (!jawaban.ok) throw Error("API gagal");
+      return jawaban.json();
+    })
+    .then(function (hasil) {
+      if (nomor === nomorPermintaan) tampilkanInfo(hasil);
+    })
+    .catch(function () {
+      if (nomor === nomorPermintaan) tampilkanGagal();
+    });
+
+  // 4. Tombol sebelumnya/berikutnya dimatikan di fase pertama/terakhir
   $("prev").disabled = fase <= 0;
   $("next").disabled = fase >= daftarFase.length - 1;
 }
 
-function tulisPohon(n, lv) {
-  let s = "  ".repeat(lv) + n.nama + (n.kali > 1 ? " x" + n.kali : "") + "\n";
-  (n.anak || []).forEach(c => s += tulisPohon(c, lv + 1));
-  return s;
+// Mengubah struktur scene graph menjadi teks bertingkat, contoh:
+// Lahan
+//   Langit
+//   Tanaman
+//     Ruas
+function tulisPohon(node, tingkat) {
+  let teks = "  ".repeat(tingkat) + node.nama;
+  if (node.kali > 1) teks += " x" + node.kali;
+  teks += "\n";
+  for (const anak of node.anak || []) {
+    teks += tulisPohon(anak, tingkat + 1);
+  }
+  return teks;
 }
 
-function setFase(i) {
-  fase = Math.max(0, Math.min(daftarFase.length - 1, i));
+
+// =====================================================================
+// Bagian 2: memilih fase dan memutar semua fase
+// =====================================================================
+
+function pilihFase(nomor) {
+  // Batasi agar tetap di antara fase pertama dan terakhir
+  fase = Math.max(0, Math.min(daftarFase.length - 1, nomor));
   perbarui();
 }
-function jadwal() { clearTimeout(tunda); tunda = setTimeout(perbarui, 120); }
-sliders.forEach(s => $(s).addEventListener("input", jadwal));
-$("prev").onclick = () => { stop(); setFase(fase - 1); };
-$("next").onclick = () => { stop(); setFase(fase + 1); };
 
-function stop() { if (timer) { clearInterval(timer); timer = null; $("play").innerHTML = "&#9654; Putar semua fase"; } }
-$("play").onclick = () => {
-  if (timer) { stop(); return; }
-  if (fase >= daftarFase.length - 1) setFase(0);
+function hentikanPutar() {
+  if (timerPutar) {
+    clearInterval(timerPutar);
+    timerPutar = null;
+    $("play").innerHTML = "&#9654; Putar semua fase";
+  }
+}
+
+$("prev").onclick = function () {
+  hentikanPutar();
+  pilihFase(fase - 1);
+};
+
+$("next").onclick = function () {
+  hentikanPutar();
+  pilihFase(fase + 1);
+};
+
+$("play").onclick = function () {
+  if (timerPutar) {          // sedang berputar: tombol berfungsi sebagai "Jeda"
+    hentikanPutar();
+    return;
+  }
+  if (fase >= daftarFase.length - 1) pilihFase(0);   // mulai lagi dari fase 1
   $("play").innerHTML = "&#9208; Jeda";
-  timer = setInterval(() => {
-    if (fase >= daftarFase.length - 1) { stop(); return; }
-    setFase(fase + 1);
+  // Pindah ke fase berikutnya setiap 2,2 detik
+  timerPutar = setInterval(function () {
+    if (fase >= daftarFase.length - 1) {
+      hentikanPutar();
+      return;
+    }
+    pilihFase(fase + 1);
   }, 2200);
 };
 
-function isiPilihan(id, nilai) {
-  const sel = $(id), lama = sel.value;
-  [...sel.querySelectorAll("option:not([value=''])")].forEach(o => o.remove());
-  nilai.forEach(v => { const o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); });
-  if (nilai.includes(lama)) sel.value = lama;
-}
-function unik(arr) { return [...new Set(arr)]; }
 
-function terapkanData() {
-  const t = $("tahun").value, k = $("kecamatan").value, b = $("bulan").value;
-  const d = dataBulan.find(r => r.tahun === t && r.wilayah === k && r.bulan === b);
-  if (!d) { $("ketdata").textContent = "Pilih bulan untuk memakai data BPS, atau atur slider secara manual."; aturSumber(null); return; }
-  const nilai = Number(d.curah_hujan_mm);
-  if (d.curah_hujan_mm.trim() === "" || !Number.isFinite(nilai) || nilai < 0 || nilai > 5000) {
-    $("ketdata").textContent = "Data tidak valid atau di luar batas teknis."; return;
+// =====================================================================
+// Bagian 3: data curah hujan BPS dan mode manual
+// =====================================================================
+
+// Mengisi <select> dengan pilihan baru, tanpa menghapus pilihan "- manual -"
+function isiPilihan(id, daftarNilai) {
+  const select = $(id);
+  const nilaiLama = select.value;
+  for (const opsi of select.querySelectorAll("option:not([value=''])")) {
+    opsi.remove();
   }
+  for (const nilai of daftarNilai) {
+    const opsi = document.createElement("option");
+    opsi.value = nilai;
+    opsi.textContent = nilai;
+    select.appendChild(opsi);
+  }
+  if (daftarNilai.includes(nilaiLama)) select.value = nilaiLama;   // pertahankan pilihan lama
+}
+
+// Menghapus nilai yang sama, contoh: [1, 1, 2] -> [1, 2]
+function unik(daftar) {
+  return [...new Set(daftar)];
+}
+
+// Kembali ke batas mode manual (0-500 mm).
+// Mengembalikan true jika nilai slider ikut diturunkan.
+function aturModeManual() {
+  const slider = $("hujan");
+  if (Number(slider.max) === MAKS_MANUAL) return false;   // sudah mode manual
+  const perluTurun = Number(slider.value) > MAKS_MANUAL;
+  slider.max = MAKS_MANUAL;
+  if (perluTurun) slider.value = MAKS_MANUAL;
+  return perluTurun;
+}
+
+// Mengisi keterangan sumber data di jendela "Tentang model"
+function aturSumber(baris) {
+  if (baris) {
+    $("o_sumber").textContent = baris.sumber;
+  } else {
+    $("o_sumber").textContent = "Mode manual: curah hujan diatur dengan slider.";
+  }
+  $("ketdata").title = $("ketdata").textContent;   // teks lengkap saat kursor diarahkan
+}
+
+// Dipanggil saat tahun, kecamatan, atau bulan berubah
+function terapkanData() {
+  const tahun = $("tahun").value;
+  const kecamatan = $("kecamatan").value;
+  const bulan = $("bulan").value;
+  const baris = dataBulan.find(function (r) {
+    return r.tahun === tahun && r.wilayah === kecamatan && r.bulan === bulan;
+  });
+
+  // Bulan belum dipilih: pakai mode manual
+  if (!baris) {
+    const nilaiTurun = aturModeManual();
+    $("ketdata").textContent = "Pilih bulan untuk memakai data BPS, atau atur slider secara manual (0-" + MAKS_MANUAL + " mm).";
+    aturSumber(null);
+    if (nilaiTurun) perbarui();
+    return;
+  }
+
+  // Periksa apakah angka dari data masuk akal
+  const nilai = Number(baris.curah_hujan_mm);
+  const tidakValid = baris.curah_hujan_mm.trim() === "" || !Number.isFinite(nilai) || nilai < 0 || nilai > 5000;
+  if (tidakValid) {
+    $("ketdata").textContent = "Data tidak valid atau di luar batas teknis.";
+    return;
+  }
+
+  // Lebarkan batas slider jika data lebih dari 500 mm, lalu pasang nilainya
+  $("hujan").max = Math.max(MAKS_MANUAL, Math.ceil(nilai));
   $("hujan").value = nilai;
-  $("ketdata").textContent = d.bulan + " " + d.tahun + ", Kec. " + d.wilayah + ": " + d.curah_hujan_mm +
-    " mm (rata-rata " + d.jumlah_stasiun + " stasiun, " + d.status_data + ")";
-  aturSumber(d);
+  $("ketdata").textContent = baris.bulan + " " + baris.tahun + ", Kec. " + baris.wilayah + ": " +
+    baris.curah_hujan_mm + " mm (rata-rata " + baris.jumlah_stasiun + " stasiun, " + baris.status_data + ")";
+  aturSumber(baris);
   perbarui();
 }
-$("tahun").addEventListener("change", () => {
-  isiPilihan("kecamatan", unik(dataBulan.filter(r => r.tahun === $("tahun").value).map(r => r.wilayah)));
+
+$("tahun").addEventListener("change", function () {
+  // Daftar kecamatan disesuaikan dengan tahun yang dipilih
+  const barisTahunIni = dataBulan.filter(r => r.tahun === $("tahun").value);
+  isiPilihan("kecamatan", unik(barisTahunIni.map(r => r.wilayah)));
   terapkanData();
 });
-["kecamatan", "bulan"].forEach(id => $(id).addEventListener("change", terapkanData));
-$("hujan").addEventListener("input", () => { $("bulan").value = ""; $("ketdata").textContent = "Mode manual."; aturSumber(null); });
+$("kecamatan").addEventListener("change", terapkanData);
+$("bulan").addEventListener("change", terapkanData);
 
-function aturSumber(d) {
-  $("o_sumber").textContent = d ? d.sumber : "Mode manual: curah hujan diatur dengan slider.";
-  $("ketdata").title = $("ketdata").textContent;
-}
+// Slider digeser: otomatis masuk mode manual
+$("hujan").addEventListener("input", function () {
+  $("bulan").value = "";
+  aturModeManual();
+  $("ketdata").textContent = "Mode manual (0-" + MAKS_MANUAL + " mm).";
+  aturSumber(null);
+
+  // Tunggu 120 ms setelah slider berhenti, baru minta gambar baru
+  clearTimeout(timerTunda);
+  timerTunda = setTimeout(perbarui, 120);
+});
+
+// Tombol pembuka jendela (dialog)
 $("bukaScene").onclick = () => $("dlgScene").showModal();
 $("bukaModel").onclick = () => $("dlgModel").showModal();
 
-(async function init() {
-  const [f, d] = await Promise.all([fetch("/api/fase").then(r => r.json()), fetch("/api/data").then(r => r.json())]);
-  daftarFase = f; dataBulan = d;
-  f.forEach((x, i) => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.title = x.nama;
-    b.innerHTML = "<b>" + x.no + "</b><br>" + x.nama.replace(/ dan .*/, "");
-    b.onclick = () => { stop(); setFase(i); };
-    $("chips").appendChild(b);
+
+// =====================================================================
+// Bagian 4: persiapan saat halaman pertama kali dibuka
+// =====================================================================
+
+async function mulai() {
+  // Ambil daftar fase dan data curah hujan secara bersamaan
+  const [fases, data] = await Promise.all([
+    fetch("/api/fase").then(r => r.json()),
+    fetch("/api/data").then(r => r.json()),
+  ]);
+  daftarFase = fases;
+  dataBulan = data;
+
+  // Buat satu tombol untuk setiap fase.
+  // Label dipendekkan, misalnya "Pembungaan dan pemangkasan" -> "Pembungaan".
+  fases.forEach(function (f, i) {
+    const tombol = document.createElement("button");
+    tombol.className = "chip";
+    tombol.title = f.nama;
+    tombol.innerHTML = "<b>" + f.no + "</b><br>" + f.nama.replace(/ dan .*/, "");
+    tombol.onclick = function () {
+      hentikanPutar();
+      pilihFase(i);
+    };
+    $("chips").appendChild(tombol);
   });
-  const tahun = unik(d.map(r => r.tahun)).sort().reverse();
-  isiPilihan("tahun", tahun);
-  isiPilihan("kecamatan", unik(d.filter(r => r.tahun === tahun[0]).map(r => r.wilayah)));
-  isiPilihan("bulan", unik(d.map(r => r.bulan)));
+
+  // Isi pilihan tahun (terbaru dulu), kecamatan, dan bulan
+  const daftarTahun = unik(data.map(r => r.tahun)).sort().reverse();
+  isiPilihan("tahun", daftarTahun);
+  isiPilihan("kecamatan", unik(data.filter(r => r.tahun === daftarTahun[0]).map(r => r.wilayah)));
+  isiPilihan("bulan", unik(data.map(r => r.bulan)));
+
   terapkanData();
   perbarui();
-})().catch(() => { $("status").textContent = "Data awal gagal dimuat. Muat ulang halaman."; });
+}
+
+mulai().catch(function () {
+  $("status").textContent = "Data awal gagal dimuat. Muat ulang halaman.";
+});
