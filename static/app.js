@@ -78,14 +78,15 @@ function unik(arr) { return [...new Set(arr)]; }
 function terapkanData() {
   const t = $("tahun").value, k = $("kecamatan").value, b = $("bulan").value;
   const d = dataBulan.find(r => r.tahun === t && r.wilayah === k && r.bulan === b);
-  if (!d) { $("ketdata").textContent = "Pilih bulan untuk memakai data BPS, atau atur slider secara manual."; return; }
+  if (!d) { $("ketdata").textContent = "Pilih bulan untuk memakai data BPS, atau atur slider secara manual."; aturSumber(null); return; }
   const nilai = Number(d.curah_hujan_mm);
   if (d.curah_hujan_mm.trim() === "" || !Number.isFinite(nilai) || nilai < 0 || nilai > 5000) {
     $("ketdata").textContent = "Data tidak valid atau di luar batas teknis."; return;
   }
   $("hujan").value = nilai;
   $("ketdata").textContent = d.bulan + " " + d.tahun + ", Kec. " + d.wilayah + ": " + d.curah_hujan_mm +
-    " mm (rata-rata " + d.jumlah_stasiun + " stasiun). Status: " + d.status_data + ". " + d.sumber;
+    " mm (rata-rata " + d.jumlah_stasiun + " stasiun, " + d.status_data + ")";
+  aturSumber(d);
   perbarui();
 }
 $("tahun").addEventListener("change", () => {
@@ -93,14 +94,22 @@ $("tahun").addEventListener("change", () => {
   terapkanData();
 });
 ["kecamatan", "bulan"].forEach(id => $(id).addEventListener("change", terapkanData));
-$("hujan").addEventListener("input", () => { $("bulan").value = ""; $("ketdata").textContent = "Mode manual."; });
+$("hujan").addEventListener("input", () => { $("bulan").value = ""; $("ketdata").textContent = "Mode manual."; aturSumber(null); });
+
+function aturSumber(d) {
+  $("o_sumber").textContent = d ? d.sumber : "Mode manual: curah hujan diatur dengan slider.";
+  $("ketdata").title = $("ketdata").textContent;
+}
+$("bukaScene").onclick = () => $("dlgScene").showModal();
+$("bukaModel").onclick = () => $("dlgModel").showModal();
 
 (async function init() {
   const [f, d] = await Promise.all([fetch("/api/fase").then(r => r.json()), fetch("/api/data").then(r => r.json())]);
   daftarFase = f; dataBulan = d;
   f.forEach((x, i) => {
     const b = document.createElement("button");
-    b.className = "chip"; b.innerHTML = "<b>" + x.no + "</b><br>" + x.nama;
+    b.className = "chip"; b.title = x.nama;
+    b.innerHTML = "<b>" + x.no + "</b><br>" + x.nama.replace(/ dan .*/, "");
     b.onclick = () => { stop(); setFase(i); };
     $("chips").appendChild(b);
   });
