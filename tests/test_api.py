@@ -19,6 +19,17 @@ class TesApi(unittest.TestCase):
         self.assertEqual(jawaban.status_code, 200)
         self.assertTrue(jawaban.data.startswith(b"\x89PNG\r\n\x1a\n"))   # tanda awal file PNG
 
+    def test_render_bingkai_animasi_tumbuh(self):
+        for tumbuh in ("0", "0.5", "1", "abc", "9"):
+            jawaban = self.client.get("/render.png?fase=2&hujan=100&tumbuh=" + tumbuh)
+            self.assertEqual(jawaban.status_code, 200)
+
+    def test_umur_menentukan_fase(self):
+        jawaban = self.client.get("/api/info?umur=70&hujan=100")
+        self.assertEqual(jawaban.json["kondisi"]["fase"], 2)   # umur 70 hari = vegetatif
+        for umur in ("0", "40", "999", "abc"):
+            self.assertEqual(self.client.get("/render.png?hujan=100&umur=" + umur).status_code, 200)
+
     def test_data_berisi_744_baris(self):
         jawaban = self.client.get("/api/data")
         self.assertEqual(jawaban.status_code, 200)

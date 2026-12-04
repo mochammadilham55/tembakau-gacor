@@ -35,6 +35,8 @@ ASUMSI = {
 #   akar              : ukuran akar relatif (0 sampai 1)
 #   kc                : koefisien tanaman FAO untuk menghitung kebutuhan air
 #   layu_awal         : kelayuan bawaan fase (pindah tanam mudah layu)
+#   umur              : (hari mulai, hari akhir) dihitung sejak benih disebar.
+#                       Persemaian 40 hari, jadi 0 hari setelah tanam (HST) = hari ke-40.
 FASE = [
     {
         "nama": "Persemaian",
@@ -42,6 +44,7 @@ FASE = [
         "ciri": "Bibit kecil dengan beberapa helai daun",
         "iterasi": 2, "tinggi_dasar": 28, "panjang_daun_maks": 36, "bunga": 0.0,
         "kuning_bawah": 0, "tebal": 3, "skala": 2.0, "akar": 0.18, "kc": 0.35, "layu_awal": 0.0,
+        "umur": (0, 40),
     },
     {
         "nama": "Pindah tanam",
@@ -49,6 +52,7 @@ FASE = [
         "ciri": "Bibit baru di lahan, daun masih kecil dan mudah layu",
         "iterasi": 3, "tinggi_dasar": 46, "panjang_daun_maks": 54, "bunga": 0.0,
         "kuning_bawah": 0, "tebal": 4, "skala": 1.6, "akar": 0.3, "kc": 0.35, "layu_awal": 0.5,
+        "umur": (40, 55),
     },
     {
         "nama": "Vegetatif",
@@ -56,6 +60,7 @@ FASE = [
         "ciri": "Batang meninggi, daun makin banyak dan lebar",
         "iterasi": 8, "tinggi_dasar": 175, "panjang_daun_maks": 92, "bunga": 0.0,
         "kuning_bawah": 0, "tebal": 6, "skala": 1.0, "akar": 0.65, "kc": 0.75, "layu_awal": 0.0,
+        "umur": (55, 85),
     },
     {
         "nama": "Pembungaan dan pemangkasan",
@@ -63,6 +68,7 @@ FASE = [
         "ciri": "Bunga muncul di pucuk, lalu pucuk dipangkas",
         "iterasi": 12, "tinggi_dasar": 262, "panjang_daun_maks": 110, "bunga": 0.9,
         "kuning_bawah": 0, "tebal": 7, "skala": 1.0, "akar": 0.9, "kc": 1.1, "layu_awal": 0.0,
+        "umur": (85, 105),
     },
     {
         "nama": "Pemasakan dan panen daun",
@@ -70,8 +76,59 @@ FASE = [
         "ciri": "Daun bawah menguning dan siap dipetik bertahap",
         "iterasi": 12, "tinggi_dasar": 255, "panjang_daun_maks": 106, "bunga": 0.0,
         "kuning_bawah": 6, "tebal": 7, "skala": 1.0, "akar": 1.0, "kc": 0.9, "layu_awal": 0.1,
+        "umur": (105, 150),
     },
 ]
+
+
+# Bentuk awal sebelum fase persemaian: kecambah kecil dengan dua daun.
+KECAMBAH = dict(FASE[0], iterasi=1, tinggi_dasar=6, panjang_daun_maks=8, tebal=1.5, akar=0.03)
+
+# Umur tanaman paling tua di simulasi (akhir fase pemasakan), hari sejak sebar
+UMUR_MAKS = FASE[-1]["umur"][1]
+
+# Angka di FASE yang ikut berubah sedikit demi sedikit saat animasi tumbuh.
+KUNCI_TUMBUH = ("tinggi_dasar", "panjang_daun_maks", "bunga", "tebal", "skala", "akar")
+
+
+def lerp(a, b, t):
+    """Interpolasi linear: t = 0 menghasilkan a, t = 1 menghasilkan b, di antaranya bertahap."""
+    return a + (b - a) * t
+
+
+def fase_antara(fase, tumbuh):
+    """Bentuk tanaman di antara fase sebelumnya dan fase ini, untuk animasi tumbuh.
+
+    tumbuh = 0 : bentuk fase sebelumnya (untuk fase pertama: kecambah)
+    tumbuh = 1 : bentuk fase ini
+    Contoh: fase 2 dengan tumbuh 0.5 -> setengah jalan dari pindah tanam ke vegetatif.
+    """
+    nomor = int(clamp(fase, 0, len(FASE) - 1))
+    akhir = FASE[nomor]
+    t = clamp(float(tumbuh), 0.0, 1.0)
+    if t >= 1:
+        return akhir
+    awal = FASE[nomor - 1] if nomor > 0 else KECAMBAH
+
+    hasil = dict(akhir)
+    for kunci in KUNCI_TUMBUH:
+        hasil[kunci] = lerp(awal[kunci], akhir[kunci], t)
+    # Jumlah ruas dan daun harus bilangan bulat, jadi dibulatkan.
+    hasil["iterasi"] = round(lerp(awal["iterasi"], akhir["iterasi"], t))
+    hasil["kuning_bawah"] = round(lerp(awal["kuning_bawah"], akhir["kuning_bawah"], t))
+    return hasil
+
+
+def fase_dari_umur(umur):
+    """Mengubah umur tanaman (hari sejak sebar) menjadi (nomor fase, tumbuh 0-1).
+
+    Contoh: umur 70 berada di fase vegetatif (55-85), tumbuh = (70 - 55) / 30 = 0.5
+    Umur tepat di akhir fase (misalnya 40) masih masuk fase itu dengan tumbuh = 1.
+    """
+    for nomor, data_fase in enumerate(FASE):
+        mulai, akhir = data_fase["umur"]
+        if umur <= akhir or nomor == len(FASE) - 1:
+            return nomor, clamp((umur - mulai) / (akhir - mulai), 0.0, 1.0)
 
 
 def tentukan_kategori(vigor):

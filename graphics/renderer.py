@@ -4,7 +4,7 @@ from functools import lru_cache
 
 import cairo
 
-from .growth import FASE, hitung_kondisi
+from .growth import fase_antara, hitung_kondisi
 from .lingkungan import CX, GY, H, W, Akar, Cuaca, Langit, Tanah
 from .scene import Node
 from .tanaman import bangun_tanaman
@@ -22,7 +22,7 @@ class Polibag(Node):
         ctx.fill()
 
 
-def bangun_scene(fase, hujan, seed):
+def bangun_scene(fase, hujan, seed, tumbuh=1.0):
     """Menyusun pohon scene graph. Urutan add() = urutan menggambar (belakang ke depan).
 
     Lahan
@@ -30,9 +30,11 @@ def bangun_scene(fase, hujan, seed):
      |- Polibag (khusus persemaian)
      |- Tanaman (ruas, cabang, daun, bunga)
      |- Cuaca (paling depan)
+
+    tumbuh (0-1) dipakai animasi: bentuk tanaman di antara fase sebelumnya dan fase ini.
     """
     kondisi = hitung_kondisi(fase, hujan)
-    data_fase = FASE[kondisi["fase"]]
+    data_fase = fase_antara(kondisi["fase"], tumbuh)
 
     lahan = Node("Lahan")
     lahan.add(Langit(hujan, seed))
@@ -49,11 +51,12 @@ def bangun_scene(fase, hujan, seed):
     return lahan, kondisi
 
 
-# lru_cache menyimpan 16 gambar terakhir, jadi permintaan yang sama tidak dirender ulang.
-@lru_cache(maxsize=16)
-def render_png(fase, hujan, seed=1):
+# lru_cache menyimpan 64 gambar terakhir (termasuk bingkai animasi tumbuh),
+# jadi permintaan yang sama tidak dirender ulang.
+@lru_cache(maxsize=64)
+def render_png(fase, hujan, seed=1, tumbuh=1.0):
     """Menggambar adegan dengan Pycairo dan mengembalikan isi file PNG (bytes)."""
-    lahan, _ = bangun_scene(fase, hujan, seed)
+    lahan, _ = bangun_scene(fase, hujan, seed, tumbuh)
     permukaan = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)   # kanvas kosong di memori
     ctx = cairo.Context(permukaan)                               # "kuas" untuk menggambar
     ctx.set_antialias(cairo.ANTIALIAS_BEST)
@@ -63,7 +66,7 @@ def render_png(fase, hujan, seed=1):
     return buffer.getvalue()
 
 
-def info_scene(fase, hujan, seed=1):
+def info_scene(fase, hujan, seed=1, tumbuh=1.0):
     """Mengembalikan kondisi tanaman, jumlah node, dan struktur scene graph."""
-    lahan, kondisi = bangun_scene(fase, hujan, seed)
+    lahan, kondisi = bangun_scene(fase, hujan, seed, tumbuh)
     return kondisi, lahan.count(), lahan.to_dict(max_depth=32)

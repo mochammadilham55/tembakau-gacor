@@ -13,43 +13,73 @@
 body {
   margin: 0;
   font-family: system-ui, Arial, sans-serif;
-  background: #eef4e8;
+  background: #eef3e6;
   color: #233;
   overflow-wrap: anywhere;   /* kata yang sangat panjang dipotong agar tidak melebar ke samping */
 }
 
-/* ---------- Judul halaman ---------- */
-header {
-  background: linear-gradient(90deg, #26603a, #4c8c46);
-  color: #fff;
+/* ---------- Navbar (warna sama dengan beranda) ---------- */
+:root {
+  --hijau: #2f6b3a;
+  --hijau-muda: #a8e07a;   /* warna kata "Tembakau" */
+  --emas: #ffbe3d;         /* warna kata "Gacor" */
+  --gelap: #14251a;
+}
+.navbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   padding: 10px 16px;
-}
-header h1 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-header p {
-  margin: 2px 0 0;
-  font-size: .8rem;
-  opacity: .88;
-}
-/* Tautan kembali ke beranda, di pojok kanan judul */
-header {
-  position: relative;
-}
-.ke-beranda {
-  position: absolute;
-  top: 10px;
-  right: 16px;
+  background: var(--gelap);
   color: #fff;
-  font-size: .85rem;
+  box-shadow: 0 2px 12px #0004;
+  position: relative;
+  z-index: 2;
+}
+.merek {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: .3px;
   text-decoration: none;
-  padding: 3px 10px;
-  border-radius: 8px;
+  white-space: nowrap;
+}
+.kata1 { color: var(--hijau-muda); }
+.kata2 { color: var(--emas); }
+.navbar-ket {
+  margin: 0;
+  font-size: .85rem;
+  opacity: .75;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.menu a,
+.menu-aktif {
+  display: block;
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: #fff;
+  text-decoration: none;
+  font-size: .95rem;
+  white-space: nowrap;
+  transition: background .2s;
+}
+.menu a:hover {
   background: #ffffff26;
 }
-.ke-beranda:hover {
-  background: #ffffff40;
+.menu-aktif {   /* halaman yang sedang dibuka */
+  background: var(--emas);
+  color: #2b1d00;
+  font-weight: 700;
 }
 
 /* ---------- Tata letak utama ---------- */
@@ -69,11 +99,16 @@ main {
 .kanan {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   background: #fff;
-  border-radius: 12px;
-  padding: 12px 14px;
-  box-shadow: 0 1px 6px #0002;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 10px #0002;
+}
+/* Garis tipis pemisah antarbagian panel */
+.blok + .blok {
+  border-top: 1px solid #e4ebdf;
+  padding-top: 10px;
 }
 
 /* ---------- Gambar tanaman ---------- */
@@ -98,6 +133,14 @@ main {
 }
 #gambarB {
   opacity: 0;
+}
+/* Lapisan animasi hujan dan awan (cuaca.js), tepat di atas gambar */
+#animasiCuaca {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;   /* klik tetap tembus ke bawah */
 }
 #gambarA {
   opacity: 1;
@@ -130,11 +173,31 @@ main {
 
 /* ---------- Teks judul bagian ---------- */
 h2 {
-  font-size: .95rem;
-  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+  margin: 0 0 8px;
+  color: #1d4a2b;
+}
+/* Nomor langkah bulat di depan judul bagian */
+h2 .no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hijau);
+  color: #fff;
+  font-size: .75rem;
 }
 h2 .kecil {
   font-weight: 400;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 h3 {
   font-size: .9rem;
@@ -148,18 +211,33 @@ h3 {
   gap: 5px;
 }
 .chip {
-  padding: 6px 2px;
+  padding: 7px 0;
   border: 0;
-  border-radius: 8px;
-  background: #e3ece0;
-  color: #456;
-  font-size: .7rem;
+  border-radius: 10px;
+  background: #edf3ea;
+  color: #3d5446;
+  font-size: .66rem;
+  letter-spacing: -.1px;
   cursor: pointer;
-  line-height: 1.2;
+  line-height: 1.25;
   overflow-wrap: normal;
+  transition: background .2s, box-shadow .2s;
+}
+.chip b {
+  font-size: .92rem;
+}
+/* Panel cukup lebar: nama fase sedikit diperbesar */
+@media (min-width: 1300px) {
+  .chip {
+    font-size: .76rem;
+  }
+}
+.chip:hover {
+  box-shadow: inset 0 0 0 2px #c9dcc2;   /* bingkai di dalam tombol, tidak menambah lebar */
 }
 .chip.on {   /* fase yang sedang dipilih */
-  background: #e8ba3a;
+  background: var(--emas);
+  box-shadow: inset 0 0 0 2px #e0a21f;
   color: #3a2a05;
   font-weight: 700;
 }
@@ -174,14 +252,17 @@ h3 {
 /* ---------- Tombol umum ---------- */
 button,
 .kedua {
-  padding: 8px 12px;
-  font-size: .88rem;
+  padding: 9px 14px;
+  font-size: .92rem;
   border: 0;
-  border-radius: 8px;
-  background: #2f6b3a;
+  border-radius: 9px;
+  background: var(--hijau);
   color: #fff;
   cursor: pointer;
   font-family: inherit;
+}
+button:hover {
+  filter: brightness(1.12);
 }
 button:disabled {
   opacity: .45;
@@ -195,6 +276,7 @@ button.putar {
 label {
   display: block;
   font-size: .85rem;
+  color: #3d5446;
 }
 input[type=range],
 select {
@@ -202,9 +284,86 @@ select {
   margin: 3px 0 0;
 }
 select {
-  padding: 5px;
+  padding: 6px;
   font-family: inherit;
+  font-size: .88rem;
   min-width: 0;
+  border: 1px solid #c9d6c4;
+  border-radius: 8px;
+  background: #fff;
+}
+input[type=range] {
+  accent-color: var(--hijau);
+}
+/* Slider bergaya sendiri: jalur bisa diberi warna (dipakai slider hujan dan umur) */
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--zona, linear-gradient(to right, #cfe0c8, #2f6b3a));
+}
+input[type=range]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--zona, linear-gradient(to right, #cfe0c8, #2f6b3a));
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--hijau);
+  box-shadow: 0 1px 3px #0005;
+}
+input[type=range]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--hijau);
+  box-shadow: 0 1px 3px #0005;
+}
+/* Label zona hujan: Kurang air / Cukup air / Terlalu basah */
+.zona {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: .72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.zona.kering { background: #f3e2cc; color: #8a5420; }
+.zona.cukup  { background: #dcefd2; color: #2f6b3a; }
+.zona.basah  { background: #d6e5f7; color: #22508e; }
+/* Angka penanda di bawah slider hujan (ETc, ambang basah, basah penuh) */
+.tanda {
+  position: relative;
+  height: 13px;
+  font-size: .62rem;
+  color: #6a7c72;
+}
+.tanda span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tanda span::before {   /* garis kecil penunjuk */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  height: 3px;
+  border-left: 1px solid #8a9a90;
 }
 /* Tahun, Kecamatan, Bulan dalam satu baris */
 .pilih {
@@ -227,19 +386,21 @@ select {
   gap: 6px;
 }
 .kartu {
-  background: #edf5ea;
-  border-radius: 10px;
-  padding: 6px 4px;
+  background: linear-gradient(160deg, #f2f8ee, #e4efdd);
+  border: 1px solid #d8e6d1;
+  border-radius: 12px;
+  padding: 8px 4px;
   text-align: center;
 }
 .kartu b {
   display: block;
-  font-size: 1.05rem;
+  overflow-wrap: normal;
+  font-size: 1.3rem;
   color: #26603a;
 }
 .kartu span {
-  font-size: .68rem;
-  color: #678;
+  font-size: .74rem;
+  color: #5d7066;
 }
 .ciri {
   font-size: .85rem;
@@ -270,8 +431,13 @@ select {
   color: #26603a;
   text-align: center;
   text-decoration: none;
-  font-size: .82rem;
-  padding: 7px 6px;
+  font-size: .86rem;
+  font-weight: 600;
+  padding: 9px 6px;
+  border: 1px solid #cfe0c8;
+}
+.kedua:hover {
+  background: #d6e7cf;
 }
 
 /* ---------- Jendela pop-up (dialog) ---------- */
@@ -328,23 +494,18 @@ a:focus-visible {
     display: flex;
     flex-direction: column;
   }
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding: 8px 18px;
+  .navbar {
+    flex-wrap: nowrap;
+    padding: 10px 22px;
   }
-  header p {
-    margin: 0;
-  }
-  /* Dua kolom: gambar (sisa lebar) dan panel kontrol (330-420px) */
+  /* Dua kolom: gambar (sisa lebar) dan panel kontrol (350-420px) */
   main {
     flex: 1;
     min-height: 0;
     width: 100%;
     max-width: 1600px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(330px, 30vw, 420px);
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 420px);
   }
   /* container-type membuat ukuran kolom kiri bisa dipakai lewat satuan cqw/cqh */
   .kiri {
@@ -372,28 +533,55 @@ a:focus-visible {
 
 /* Laptop dengan layar pendek (misalnya 1366 x 768 dikurangi bilah browser): jarak dirapatkan */
 @media (min-width: 900px) and (max-height: 720px) {
+  /* Umur: tulisan dan slider dalam satu baris; keterangan HST sudah tampil di label gambar */
+  .geser-umur {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .geser-umur #v_hst {
+    display: none;
+  }
+  /* Tulisan kecil Tahun/Kecamatan/Bulan disembunyikan; isi pilihan sudah menjelaskan */
+  .pilih .cap {
+    display: none;
+  }
   main {
     padding: 8px 12px;
     gap: 10px;
   }
   .kanan {
-    gap: 7px;
-    padding: 10px 12px;
+    gap: 6px;
+    padding: 9px 12px;
   }
   h2 {
     margin-bottom: 4px;
   }
+  .navbar {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
   .chip {
-    padding: 4px 2px;
+    padding: 4px 0;
   }
   button {
-    padding: 6px 10px;
+    padding: 7px 12px;
+  }
+  .kedua {
+    padding: 7px 6px;
   }
   .geser {
     margin-top: 3px;
   }
   .kartu {
     padding: 4px;
+  }
+  .kartu b {
+    font-size: 1.15rem;
+  }
+  .blok + .blok {
+    padding-top: 7px;
   }
   .ciri {
     margin-top: 5px;
@@ -406,9 +594,29 @@ a:focus-visible {
 /* =====================================================================
    HP kecil (lebar maksimal 480px)
    ===================================================================== */
+@media (max-width: 1100px) {
+  .navbar-ket,
+  .menu .menu-info {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
+  .merek {
+    font-size: 1.2rem;
+  }
+  .menu a,
+  .menu-aktif {
+    padding: 7px 10px;
+    font-size: .88rem;
+  }
   main {
     padding: 8px;
+  }
+  h2 .kecil {
+    display: none;
+  }
+  .kartu b {
+    font-size: 1.1rem;
   }
   /* Kecamatan satu baris penuh, Tahun dan Bulan berdampingan di bawahnya */
   .pilih {

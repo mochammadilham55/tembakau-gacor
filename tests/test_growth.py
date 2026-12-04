@@ -1,7 +1,7 @@
 """Tes model pertumbuhan (graphics/growth.py) dan L-system."""
 import unittest
 
-from graphics.growth import FASE, hitung_kondisi
+from graphics.growth import FASE, KECAMBAH, fase_antara, fase_dari_umur, hitung_kondisi
 from graphics.lsystem import ekspansi, ATURAN, string_tembakau
 
 # Kc FAO tiap fase dan ET0 sebulan (4 mm/hari x 30 hari)
@@ -59,5 +59,32 @@ class TesLSystem(unittest.TestCase):
         self.assertNotIn("A", string_tembakau(3, False))
 
 
+class TesAnimasiTumbuh(unittest.TestCase):
+    def test_ujung_animasi_sama_dengan_fase(self):
+        for nomor in range(1, len(FASE)):
+            self.assertEqual(fase_antara(nomor, 1), FASE[nomor])
+            self.assertEqual(fase_antara(nomor, 0)["tinggi_dasar"], FASE[nomor - 1]["tinggi_dasar"])
+        self.assertEqual(fase_antara(0, 0)["iterasi"], KECAMBAH["iterasi"])
+
+    def test_tanaman_makin_tinggi_dan_berdaun_saat_tumbuh(self):
+        for nomor in range(3):   # persemaian, pindah tanam, vegetatif
+            tinggi = [fase_antara(nomor, t / 10)["tinggi_dasar"] * fase_antara(nomor, t / 10)["skala"] for t in range(11)]
+            daun = [fase_antara(nomor, t / 10)["iterasi"] for t in range(11)]
+            self.assertEqual(tinggi, sorted(tinggi))
+            self.assertEqual(daun, sorted(daun))
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class TesUmurTanaman(unittest.TestCase):
+    def test_umur_menjadi_fase_dan_tumbuh(self):
+        self.assertEqual(fase_dari_umur(0), (0, 0.0))     # benih baru disebar
+        self.assertEqual(fase_dari_umur(40), (0, 1.0))    # akhir persemaian
+        self.assertEqual(fase_dari_umur(70), (2, 0.5))    # tengah fase vegetatif
+        self.assertEqual(fase_dari_umur(150), (4, 1.0))   # akhir pemasakan
+
+    def test_rentang_umur_fase_bersambung(self):
+        for nomor in range(1, len(FASE)):
+            self.assertEqual(FASE[nomor]["umur"][0], FASE[nomor - 1]["umur"][1])
