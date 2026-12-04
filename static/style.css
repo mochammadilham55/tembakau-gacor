@@ -33,6 +33,24 @@ header p {
   font-size: .8rem;
   opacity: .88;
 }
+/* Tautan kembali ke beranda, di pojok kanan judul */
+header {
+  position: relative;
+}
+.ke-beranda {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  color: #fff;
+  font-size: .85rem;
+  text-decoration: none;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #ffffff26;
+}
+.ke-beranda:hover {
+  background: #ffffff40;
+}
 
 /* ---------- Tata letak utama ---------- */
 /* Di HP: gambar (kiri) di atas, panel kontrol (kanan) di bawahnya */

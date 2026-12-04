@@ -1,7 +1,8 @@
 """Server web Flask untuk TembakauGacor.
 
 Alamat yang tersedia:
-  /             halaman utama
+  /             beranda (dashboard): pengenalan tembakau Na-Oogst dan model air
+  /simulasi     halaman simulasi interaktif
   /render.png   gambar tanaman hasil Pycairo
   /api/info     kondisi tanaman dan struktur scene graph (JSON)
   /api/fase     daftar lima fase (JSON)
@@ -16,7 +17,7 @@ from functools import lru_cache
 
 from flask import Flask, Response, jsonify, render_template, request
 
-from graphics.growth import ASUMSI, FASE, MAX_HUJAN
+from graphics.growth import ASUMSI, FASE, MAX_HUJAN, hitung_kondisi
 from graphics.renderer import info_scene, render_png
 
 app = Flask(__name__)
@@ -53,9 +54,23 @@ def muat_data():
         return list(csv.DictReader(f))
 
 
+# Contoh curah hujan (mm/bulan) untuk tabel "hubungan air dan stres" di beranda.
+CONTOH_HUJAN = [0, 45, 70, 90, 180, 250, 315, 400, 450]
+FASE_CONTOH = 2   # fase vegetatif dipakai sebagai contoh
+
+
 @app.route("/")
-def index():
-    return render_template("index.html", asumsi=ASUMSI, jumlah_fase=len(FASE))
+def beranda():
+    """Halaman pertama: dashboard pengenalan sebelum masuk ke simulasi."""
+    # Isi tabel dihitung langsung dari model, jadi selalu sama dengan hasil simulasi.
+    contoh = [hitung_kondisi(FASE_CONTOH, h) | {"hujan": h} for h in CONTOH_HUJAN]
+    fase = [hitung_kondisi(i, 100) for i in range(len(FASE))]
+    return render_template("beranda.html", asumsi=ASUMSI, contoh=contoh, fase=fase)
+
+
+@app.route("/simulasi")
+def simulasi():
+    return render_template("simulasi.html", asumsi=ASUMSI, jumlah_fase=len(FASE))
 
 
 @app.route("/render.png")
