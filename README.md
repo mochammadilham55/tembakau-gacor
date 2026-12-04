@@ -7,7 +7,7 @@ slider curah hujan, pilihan data BPS (tahun, kecamatan, bulan), dan pilihan fase
 ## Menjalankan
 ```bash
 pip install -r requirements.txt     # Linux: sudo apt install libcairo2-dev pkg-config python3-dev dulu
-python app.py                       # buka http://127.0.0.1:5000
+python app.py                       # buka http://127.0.0.1:5000 (beranda), simulasi di /simulasi
 ```
 Windows: `pip install pycairo` biasanya sudah membawa cairo (wheel). Jika gagal, pakai WSL/Conda.
 
@@ -58,7 +58,9 @@ graphics/lingkungan.py  langit, tanah, akar, cuaca
 graphics/renderer.py    menyusun adegan dan menggambarnya menjadi PNG dengan Pycairo
 graphics/util.py        fungsi bantu (clamp, campur warna)
 tools/           konversi_bps.py (tabel BPS -> data/iklim_jember.csv)
-templates/ static/ data/ (data/bps = tabel asli BPS)
+templates/beranda.html, static/beranda.* = halaman beranda (dashboard)
+templates/simulasi.html, static/app.js, static/style.css = halaman simulasi
+static/img/ data/ (data/bps = tabel asli BPS)
 ```
 
 ## Penyempurnaan ilmiah

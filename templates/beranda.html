@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TembakauGacor - Beranda</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{ url_for('static', filename='beranda.css') }}">
+<!-- Tanda bahwa JavaScript aktif. Tanpa JavaScript, semua isi langsung terlihat tanpa animasi. -->
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="navbar" id="navbar">
+  <a class="merek" href="#beranda"><span class="kata1">Tembakau</span><span class="kata2">Gacor</span></a>
+  <button class="tombol-menu" id="tombolMenu" aria-label="Buka menu" aria-expanded="false" aria-controls="menu">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="menu" id="menu">
+    <li><a href="#beranda">Beranda</a></li>
+    <li><a href="#naoogst">Na-Oogst</a></li>
+    <li><a href="#fase">Fase</a></li>
+    <li><a href="#air">Air &amp; Stres</a></li>
+    <li><a href="#grafika">Grafika</a></li>
+    <li><a href="#sumber">Sumber</a></li>
+    <li><a class="menu-simulasi" href="{{ url_for('simulasi') }}">Simulasi &rarr;</a></li>
+  </ul>
+</nav>
+
+<!-- ===================== 1. HERO (layar pertama) ===================== -->
+<header class="hero" id="beranda">
+  <div class="hero-latar" id="heroLatar" style="background-image:url('{{ url_for('static', filename='img/beranda.jpg') }}')"></div>
+  <div class="hero-isi">
+    <p class="hero-label">Simulasi Grafika Komputer &middot; Kabupaten Jember</p>
+    <!-- Setiap huruf dibungkus <span> agar bisa muncul satu per satu -->
+    <h1 class="judul" aria-label="TembakauGacor">
+      <span class="kata1" aria-hidden="true">{% for h in "Tembakau" %}<span class="huruf" style="--i:{{ loop.index0 }}">{{ h }}</span>{% endfor %}</span><span class="kata2" aria-hidden="true">{% for h in "Gacor" %}<span class="huruf" style="--i:{{ loop.index0 + 8 }}">{{ h }}</span>{% endfor %}</span>
+    </h1>
+    <p class="hero-desk">
+      Simulasi interaktif pertumbuhan daun tembakau Na-Oogst pada lima fase, dipengaruhi curah hujan
+      bulanan data BPS Kabupaten Jember. Tanaman digambar dengan L-system, scene graph, dan Pycairo.
+    </p>
+    <div class="hero-tombol">
+      <a class="tombol tombol-utama" href="{{ url_for('simulasi') }}">Mulai Simulasi</a>
+      <a class="tombol tombol-garis" href="#naoogst">Pelajari Dulu</a>
+    </div>
+  </div>
+  <a class="gulir" href="#naoogst" aria-label="Gulir ke bawah"><span></span></a>
+</header>
+
+<main>
+
+<!-- ===================== 2. MENGENAL TEMBAKAU NA-OOGST ===================== -->
+<section class="bagian" id="naoogst">
+  <div class="wadah">
+    <p class="sub muncul">Bagian 1</p>
+    <h2 class="muncul">Mengenal Tembakau Na-Oogst</h2>
+    <p class="pengantar muncul">Sebelum mencoba simulasi, kenali dulu tanaman yang disimulasikan dan alasan curah hujan dipilih sebagai masukan.</p>
+
+    <div class="kartu-grid">
+      <article class="kartu muncul" data-anim="kiri">
+        <div class="ikon">🌱</div>
+        <h3>Apa itu tembakau?</h3>
+        <p>Tembakau (<i>Nicotiana tabacum</i> L.) adalah tanaman semusim yang dipanen daunnya. Tanaman ini melewati beberapa fase pertumbuhan, dan kebutuhan airnya berbeda pada setiap fase.</p>
+        <p class="kutip">Sumber: Brouwer &amp; Heibloem (1986)</p>
+      </article>
+      <article class="kartu muncul" data-anim="naik">
+        <div class="ikon">🌾</div>
+        <h3>Apa itu Na-Oogst?</h3>
+        <p>Na-Oogst berasal dari bahasa Belanda yang berarti <b>"setelah panen"</b>. Tembakau ini ditanam setelah panen padi, menjelang musim kemarau, sehingga pertumbuhannya sangat bergantung pada sisa hujan dan ketersediaan air.</p>
+        <p class="kutip">Istilah umum budidaya tembakau Besuki Na-Oogst</p>
+      </article>
+      <article class="kartu muncul" data-anim="kanan">
+        <div class="ikon">📍</div>
+        <h3>Tembakau di Jember</h3>
+        <p>Tembakau merupakan salah satu komoditas perkebunan rakyat di Kabupaten Jember. Produksi tembakau Na-Oogst di Jember berkorelasi dengan curah hujan (r = 0,508) dan hari hujan (r = 0,629).</p>
+        <p class="kutip">Sumber: BPS Kabupaten Jember (2026a); Setyoningrum dkk. (2021)</p>
+      </article>
+      <article class="kartu muncul" data-anim="naik">
+        <div class="ikon">🍃</div>
+        <h3>Ciri daun Na-Oogst</h3>
+        <p>Pengamatan di Kelurahan Antirogo, Jember, mencatat 24–40 helai daun per tanaman, dengan panjang daun 20–60 cm dan lebar 20–40 cm. Daun bagian tengah relatif paling besar.</p>
+        <p class="kutip">Sumber: Wulandari dkk. (2025)</p>
+      </article>
+    </div>
+
+    <!-- Angka ringkas. Angka dihitung naik oleh beranda.js saat terlihat. -->
+    <div class="angka-grid">
+      <div class="angka muncul" data-anim="zoom"><b data-hitung="5">5</b><span>fase pertumbuhan</span></div>
+      <div class="angka muncul" data-anim="zoom"><b data-hitung="31">31</b><span>kecamatan di Jember</span></div>
+      <div class="angka muncul" data-anim="zoom"><b data-hitung="744">744</b><span>data hujan bulanan</span></div>
+      <div class="angka muncul" data-anim="zoom"><b data-hitung="24">24</b><span>daun pada fase dewasa model</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 3. LIMA FASE PERTUMBUHAN ===================== -->
+<section class="bagian bagian-gelap" id="fase">
+  <div class="wadah">
+    <p class="sub muncul">Bagian 2</p>
+    <h2 class="muncul">Lima Fase Pertumbuhan</h2>
+    <p class="pengantar muncul">Simulasi membagi umur tanaman menjadi lima fase. Setiap fase punya koefisien tanaman (Kc) yang menentukan kebutuhan airnya.</p>
+
+    <ol class="linimasa">
+      {% for f in fase %}
+      <li class="muncul" data-anim="{{ 'kiri' if loop.index is odd else 'kanan' }}">
+        <span class="nomor">{{ loop.index }}</span>
+        <div>
+          <h3>{{ f.nama }}</h3>
+          <p class="umur">{{ f.hari }} &middot; Kc {{ '%.2f'|format(f.kc)|replace('.', ',') }} &middot; butuh &plusmn;{{ f.etc_skenario_mm|round|int }} mm air per 30 hari</p>
+          <p>{{ f.ciri }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="catatan muncul">Rentang umur fase adalah asumsi model, bukan standar semua varietas. Nilai Kc mengikuti FAO untuk tanaman tembakau (Brouwer &amp; Heibloem, 1986).</p>
+  </div>
+</section>
+
+<!-- ===================== 4. HUBUNGAN AIR DAN STRES ===================== -->
+<section class="bagian" id="air">
+  <div class="wadah">
+    <p class="sub muncul">Bagian 3</p>
+    <h2 class="muncul">Hubungan Kadar Air dan Stres Tanaman</h2>
+    <p class="pengantar muncul">Tanaman bisa stres karena <b>kekurangan</b> air maupun <b>kelebihan</b> air. Model simulasi menghitungnya dalam tiga langkah.</p>
+
+    <div class="langkah-grid">
+      <div class="langkah muncul" data-anim="naik"><span>1</span><h3>Kebutuhan air</h3><p>ETc = Kc &times; ET0. ET0 diasumsikan {{ asumsi.eto_mm_hari|int }} mm/hari &times; {{ asumsi.hari_bulan }} hari = {{ (asumsi.eto_mm_hari * asumsi.hari_bulan)|int }} mm per bulan.</p></div>
+      <div class="langkah muncul" data-anim="naik"><span>2</span><h3>Stres kering &amp; basah</h3><p>Hujan di bawah ETc menimbulkan stres kering. Hujan di atas {{ asumsi.ambang_hujan_basah|int }} mm menimbulkan stres basah yang penuh pada {{ asumsi.batas_hujan_basah|int }} mm.</p></div>
+      <div class="langkah muncul" data-anim="naik"><span>3</span><h3>Vigor &amp; indeks</h3><p>Vigor = 1 &minus; stres terbesar. Indeks kondisi = 100 &times; vigor, lalu dikelompokkan menjadi Baik, Sedang, atau Rendah.</p></div>
+    </div>
+
+    <!-- Tabel 1: kebutuhan air tiap fase -->
+    <h3 class="judul-tabel muncul">Tabel 1. Kebutuhan air tiap fase</h3>
+    <div class="tabel-wrap muncul">
+      <table>
+        <thead><tr><th>Fase</th><th>Kc FAO</th><th>Kebutuhan air (ETc)</th></tr></thead>
+        <tbody>
+          {% for f in fase %}
+          <tr class="baris" style="--urut:{{ loop.index0 }}">
+            <td>{{ f.nama }}</td>
+            <td>{{ '%.2f'|format(f.kc)|replace('.', ',') }}</td>
+            <td>{{ f.etc_skenario_mm|round|int }} mm per 30 hari</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="kutip muncul">Sumber: Kc tembakau dari Brouwer &amp; Heibloem (1986), FAO. ET0 {{ asumsi.eto_mm_hari|int }} mm/hari merupakan asumsi model.</p>
+
+    <!-- Tabel 2: curah hujan vs stres, dihitung langsung oleh model (app.py) -->
+    <h3 class="judul-tabel muncul">Tabel 2. Curah hujan dan tingkat stres (contoh fase Vegetatif, ETc {{ contoh[0].etc_skenario_mm|round|int }} mm)</h3>
+    <div class="tabel-wrap muncul">
+      <table class="tabel-stres">
+        <thead>
+          <tr><th>Curah hujan</th><th>Keadaan air</th><th>Stres kering</th><th>Stres basah</th><th>Indeks kondisi</th><th>Kategori</th></tr>
+        </thead>
+        <tbody>
+          {% for c in contoh %}
+          {% if c.stres_kering > 0 %}{% set keadaan = "Kurang air" %}{% elif c.stres_basah > 0 %}{% set keadaan = "Berlebih" %}{% else %}{% set keadaan = "Cukup" %}{% endif %}
+          <tr class="baris" style="--urut:{{ loop.index0 }}">
+            <td><b>{{ c.hujan }} mm</b></td>
+            <td>{{ keadaan }}</td>
+            <td><div class="bar kering"><i style="--nilai:{{ c.stres_kering }}"></i></div>{{ (c.stres_kering * 100)|round|int }}%</td>
+            <td><div class="bar basah"><i style="--nilai:{{ c.stres_basah }}"></i></div>{{ (c.stres_basah * 100)|round|int }}%</td>
+            <td><b>{{ c.indeks_kondisi }}</b>/100</td>
+            <td><span class="label label-{{ c.kategori_simulasi|lower }}">{{ c.kategori_simulasi }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="kutip muncul">Nilai dihitung langsung oleh model aplikasi (graphics/growth.py). Ambang basah {{ asumsi.ambang_hujan_basah|int }}–{{ asumsi.batas_hujan_basah|int }} mm adalah asumsi simulasi yang belum dikalibrasi dengan pengamatan lapangan.</p>
+
+    <!-- Tabel 3: temuan literatur -->
+    <h3 class="judul-tabel muncul">Tabel 3. Pengaruh air pada tembakau menurut literatur</h3>
+    <div class="tabel-wrap muncul">
+      <table>
+        <thead><tr><th>Temuan</th><th>Sumber</th></tr></thead>
+        <tbody>
+          <tr class="baris" style="--urut:0"><td>Kebutuhan air tanaman berbeda menurut fase pertumbuhan dan kondisi iklim; Kc tembakau 0,35 (awal) sampai 1,10 (pertengahan).</td><td>Brouwer &amp; Heibloem (1986)</td></tr>
+          <tr class="baris" style="--urut:1"><td>Cekaman air memengaruhi karakter fisiologis tembakau seperti fotosintesis, dan berkaitan dengan hasil serta kadar nikotin rajangan kering.</td><td>Djumali &amp; Mulyaningsih (2013)</td></tr>
+          <tr class="baris" style="--urut:2"><td>Respons tinggi tanaman, luas daun, dan fisiologi terhadap kekeringan berbeda antar genotipe tembakau.</td><td>Shi dkk. (2025)</td></tr>
+          <tr class="baris" style="--urut:3"><td>Produksi tembakau Na-Oogst di Jember berkorelasi dengan curah hujan (r = 0,508) dan hari hujan (r = 0,629).</td><td>Setyoningrum dkk. (2021)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5. TEKNIK GRAFIKA ===================== -->
+<section class="bagian bagian-gelap" id="grafika">
+  <div class="wadah">
+    <p class="sub muncul">Bagian 4</p>
+    <h2 class="muncul">Teknik Grafika di Balik Simulasi</h2>
+    <p class="pengantar muncul">Setiap bagian gambar dibuat dengan teknik grafika komputer 2D menggunakan Pycairo.</p>
+    <div class="teknik-grid">
+      <div class="teknik muncul" data-anim="zoom"><h3>L-system</h3><p>Menyusun urutan batang, cabang, dan daun dari aturan A &rarr; F[+L]F[&minus;L]A.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Kurva Bézier</h3><p>Membentuk tepi daun, tulang daun, dan tangkai bunga yang melengkung.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Scene graph</h3><p>Ruas, daun, dan bunga disusun bertingkat; anak ikut bergerak bersama induknya.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Transformasi 2D</h3><p>Translate, rotate, dan scale untuk menempatkan dan memiringkan setiap bagian.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Gradien</h3><p>Warna daun hijau ke kuning, langit, matahari, dan tanah basah.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Clipping &amp; masking</h3><p>Retakan hanya di area tanah; bagian bawah awan dibuat transparan.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Compositing</h3><p>Operator multiply memberi rona kekuningan saat tanaman stres.</p></div>
+      <div class="teknik muncul" data-anim="zoom"><h3>Rekursi</h3><p>Akar bercabang dengan fungsi yang memanggil dirinya sendiri.</p></div>
+    </div>
+    <p class="kutip muncul">Sumber: Prusinkiewicz &amp; Lindenmayer (1990); Eck (2023); dokumentasi Pycairo.</p>
+  </div>
+</section>
+
+<!-- ===================== 6. DATA DAN DAFTAR PUSTAKA ===================== -->
+<section class="bagian" id="sumber">
+  <div class="wadah">
+    <p class="sub muncul">Bagian 5</p>
+    <h2 class="muncul">Data dan Sumber</h2>
+    <p class="pengantar muncul">Curah hujan diambil dari tabel BPS Kabupaten Jember tahun 2023 dan 2025, lalu dirata-rata per kecamatan untuk setiap bulan.</p>
+    <ol class="pustaka">
+      <li class="muncul">Badan Pusat Statistik Kabupaten Jember. (2025). <i>Banyaknya curah hujan menurut kecamatan, stasiun pengukur, dan bulan, 2023</i>. <a href="https://jemberkab.bps.go.id/id/statistics-table/1/MzU5IzE%3D/banyaknya-curah-hujan--mm2--menurut-kecamatan--stasiun-pengukur--dan-bulan--2023.html" target="_blank" rel="noopener">jemberkab.bps.go.id</a></li>
+      <li class="muncul">Badan Pusat Statistik Kabupaten Jember. (2026a). <i>Kabupaten Jember dalam angka 2026</i>. <a href="https://jemberkab.bps.go.id/id/publication/2026/02/27/ee0daca30aa9deb428b9367f/kabupaten-jember-dalam-angka-2026.html" target="_blank" rel="noopener">jemberkab.bps.go.id</a></li>
+      <li class="muncul">Badan Pusat Statistik Kabupaten Jember. (2026b). <i>Banyaknya curah hujan menurut kecamatan, stasiun pengukur, dan bulan, 2025</i>. <a href="https://jemberkab.bps.go.id/id/statistics-table/1/MzYxIzE%3D/banyaknya-curah-hujan-mm2-menurut-kecamatan-stasiun-pengukur-dan-bulan-2025.html" target="_blank" rel="noopener">jemberkab.bps.go.id</a></li>
+      <li class="muncul">Brouwer, C., &amp; Heibloem, M. (1986). <i>Irrigation water management: Irrigation water needs</i> (Training Manual No. 3). FAO. <a href="https://www.fao.org/4/s2022e/s2022e00.htm" target="_blank" rel="noopener">fao.org</a></li>
+      <li class="muncul">Djumali, &amp; Mulyaningsih, S. (2013). Pengaruh cekaman air terhadap karakter fisiologis tembakau Temanggung dan kaitannya dengan hasil dan kadar nikotin rajangan kering. <i>Buletin Tanaman Tembakau, Serat &amp; Minyak Industri, 5</i>(2), 78–90. <a href="https://repository.pertanian.go.id/items/c837861f-c94e-49b3-86df-e3220cec02d7/full" target="_blank" rel="noopener">repository.pertanian.go.id</a></li>
+      <li class="muncul">Eck, D. J. (2023). <i>Introduction to computer graphics</i> (Version 1.4). <a href="https://math.hws.edu/graphicsbook/" target="_blank" rel="noopener">math.hws.edu</a></li>
+      <li class="muncul">Prusinkiewicz, P., &amp; Lindenmayer, A. (1990). <i>The algorithmic beauty of plants</i>. Springer. <a href="https://link.springer.com/book/10.1007/978-1-4613-8476-2" target="_blank" rel="noopener">springer.com</a></li>
+      <li class="muncul">Pycairo. (n.d.). <i>Pycairo documentation</i>. <a href="https://pycairo.readthedocs.io/en/latest/" target="_blank" rel="noopener">pycairo.readthedocs.io</a></li>
+      <li class="muncul">Setyoningrum, F. I., Supriyadi, &amp; Harlianingtyas, I. (2021). Pengaruh curah hujan dan hari hujan terhadap produksi tembakau Na-Oogst di Kabupaten Jember. <i>Agropross, 5</i>, 25–33. <a href="https://proceedings.polije.ac.id/index.php/agropross/article/view/v5-2021-c" target="_blank" rel="noopener">proceedings.polije.ac.id</a></li>
+      <li class="muncul">Shi, S.-H., Qiu, C.-W., Holford, P., Wang, F., Yu, S., &amp; Wu, F. (2025). Genotypic differences in morphological, physiological and agronomic traits in response to drought in tobacco genotypes. <i>Plant Growth Regulation, 105</i>, 1043–1056. <a href="https://doi.org/10.1007/s10725-025-01318-2" target="_blank" rel="noopener">doi.org</a></li>
+      <li class="muncul">Wulandari, A., Rakhmawati Afrida, I., &amp; Nanda Prafitasari, A. (2025). Identifikasi morfologi tembakau Na-Oogst pada petani tembakau di Kelurahan Antirogo Jember. <i>National Multidisciplinary Sciences, 3</i>(3), 543–549. <a href="https://proceeding.unmuhjember.ac.id/index.php/nms/article/view/724" target="_blank" rel="noopener">proceeding.unmuhjember.ac.id</a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== 7. AJAKAN SIMULASI ===================== -->
+<section class="ajakan" id="mulai">
+  <div class="wadah">
+    <h2 class="muncul" data-anim="zoom">Siap melihat tembakau tumbuh?</h2>
+    <p class="muncul">Pilih fase dan curah hujan, lalu lihat bagaimana daun tembakau berubah.</p>
+    <a class="tombol tombol-utama tombol-besar muncul" data-anim="zoom" href="{{ url_for('simulasi') }}">Lakukan Simulasi &rarr;</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><span class="kata1">Tembakau</span><span class="kata2">Gacor</span> &middot; Proyek Grafika Komputer Kelompok 9 &middot; Data: BPS Kabupaten Jember</p>
+</footer>
+
+<script src="{{ url_for('static', filename='beranda.js') }}"></script>
+</body>
+</html>

@@ -24,6 +24,15 @@ class TesApi(unittest.TestCase):
         self.assertEqual(jawaban.status_code, 200)
         self.assertEqual(len(jawaban.json), 744)   # 31 kecamatan x 12 bulan x 2 tahun
 
+    def test_beranda_dan_simulasi(self):
+        beranda = self.client.get("/")
+        self.assertEqual(beranda.status_code, 200)
+        self.assertIn(b'href="/simulasi"', beranda.data)   # ada tombol menuju simulasi
+        self.assertIn(b"Brouwer", beranda.data)             # sumber dicantumkan
+        simulasi = self.client.get("/simulasi")
+        self.assertEqual(simulasi.status_code, 200)
+        self.assertIn(b'id="gambarA"', simulasi.data)
+
     def test_daftar_lima_fase(self):
         jawaban = self.client.get("/api/fase")
         self.assertEqual(len(jawaban.json), 5)
