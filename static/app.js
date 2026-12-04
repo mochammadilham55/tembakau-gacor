@@ -3,9 +3,9 @@
 //
 // Tugas file ini:
 // 1. Mengambil daftar fase dan data curah hujan dari server (Flask).
-// 2. Saat pengguna mengubah fase atau curah hujan, meminta gambar baru
-//    (/render.png) dan informasi kondisi tanaman (/api/info).
-// 3. Menampilkan hasilnya di halaman.
+// 2. Saat pengguna mengubah umur/fase tanaman atau curah hujan, meminta
+//    gambar baru (/render.png) dan informasi kondisi tanaman (/api/info).
+// 3. Menampilkan hasilnya di halaman, termasuk animasi tumbuh.
 // =====================================================================
 
 // Fungsi singkat untuk mengambil elemen HTML berdasarkan id.
@@ -19,50 +19,240 @@ function $(id) {
 const MAKS_MANUAL = 500;
 
 // ----- Keadaan (state) aplikasi -----
-let fase = 0;            // fase yang sedang dipilih (0 sampai 4)
-let daftarFase = [];     // daftar fase dari /api/fase
+let umur = 40;           // umur tanaman dalam hari sejak benih disebar
+let fase = 0;            // fase sesuai umur (0 sampai 4)
+let daftarFase = [];     // daftar fase dari /api/fase (nama, umur, kebutuhan air)
 let dataBulan = [];      // data curah hujan dari /api/data
-let timerPutar = null;   // timer tombol "Putar semua fase"
-let timerTunda = null;   // timer agar slider tidak merender setiap milidetik
+let putarAktif = false;  // true selama tombol "Putar" berjalan
+let timerTunda = null;   // timer agar slider hujan tidak merender setiap milidetik
 let nomorPermintaan = 0; // untuk mengabaikan jawaban server yang sudah kedaluwarsa
 let gambarDepan = "A";   // gambar yang sedang terlihat: "A" atau "B"
+let faseTampil = -1;     // fase yang gambarnya sedang terlihat (-1 = belum ada)
+let umurTampil = -1;     // umur yang gambarnya sedang terlihat
+let sibuk = false;       // sedang menunggu gambar dari slider umur
+let antri = false;       // slider umur digeser lagi selama masih sibuk
+
+// Animasi dimatikan jika pengguna memilih "kurangi gerakan" di perangkatnya
+const hematGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const JUMLAH_BINGKAI = 10;   // banyak gambar dalam satu animasi tumbuh
+const JEDA_BINGKAI = 90;     // milidetik per gambar (10 x 90 ms = kira-kira 1 detik)
+const LANGKAH_PUTAR = 3;     // tombol Putar menambah umur 3 hari setiap gambar
 
 
 // =====================================================================
-// Bagian 1: memperbarui gambar dan informasi
+// Bagian 1: umur tanaman dan fase
 // =====================================================================
 
-// Menyusun parameter URL, misalnya "fase=2&hujan=120"
-function buatQuery() {
-  return "fase=" + fase + "&hujan=" + $("hujan").value;
+// Umur tanaman paling tua (akhir fase terakhir)
+function umurMaks() {
+  return daftarFase[daftarFase.length - 1].umur[1];
 }
 
-// Ada dua <img> bertumpuk. Gambar baru dimuat di <img> belakang,
-// lalu ditukar dengan efek memudar agar pergantian terlihat halus.
-function tampilkanGambar(url, nomor) {
-  const idBelakang = gambarDepan === "A" ? "gambarB" : "gambarA";
-  const idDepan = gambarDepan === "A" ? "gambarA" : "gambarB";
-  const belakang = $(idBelakang);
-  const depan = $(idDepan);
+// Mencari fase dari umur. Contoh: umur 70 ada di fase vegetatif (55-85 hari).
+// Aturannya sama dengan fase_dari_umur() di graphics/growth.py.
+function faseDariUmur(u) {
+  for (let i = 0; i < daftarFase.length; i++) {
+    if (u <= daftarFase[i].umur[1]) return i;
+  }
+  return daftarFase.length - 1;
+}
 
-  belakang.onload = function () {
-    if (nomor !== nomorPermintaan) return; // sudah ada permintaan yang lebih baru
-    belakang.style.opacity = 1;
-    depan.style.opacity = 0;
-    gambarDepan = gambarDepan === "A" ? "B" : "A";
+// Teks umur: sebelum pindah tanam dihitung sejak sebar, sesudahnya dalam HST
+function teksUmur(u) {
+  const hariPindah = daftarFase[0].umur[1];
+  if (u <= hariPindah) return "hari ke-" + Math.round(u) + " sejak sebar";
+  return Math.round(u - hariPindah) + " hari setelah tanam";
+}
+
+// Menampilkan umur pada slider dan label
+function tampilkanUmur(u) {
+  $("umur").value = u;
+  $("v_umur").textContent = "hari ke-" + Math.round(u);
+  const hariPindah = daftarFase[0].umur[1];
+  $("v_hst").textContent = u <= hariPindah ? "(sejak benih disebar)" : "(" + teksUmur(u) + ")";
+}
+
+
+// =====================================================================
+// Bagian 2: slider curah hujan berwarna (zona kering, cukup, basah)
+// =====================================================================
+
+function aturZonaHujan() {
+  const slider = $("hujan");
+  const maks = Number(slider.max);
+  const hujan = Number(slider.value);
+  const butuh = daftarFase.length ? daftarFase[fase].kebutuhan_air : 0;   // ETc fase ini
+  const ambang = Number(slider.dataset.ambang);   // mulai terlalu basah
+  const batas = Number(slider.dataset.batas);     // basah penuh
+
+  // Posisi suatu nilai di slider, dari 0 (kiri) sampai 1 (kanan)
+  function posisi(nilai) {
+    return Math.min(1, nilai / maks);
+  }
+  function persen(nilai) {
+    return (posisi(nilai) * 100).toFixed(1) + "%";
+  }
+
+  // 1. Warna jalur: coklat (kurang air) -> hijau (cukup) -> biru (berlebih).
+  //    Batasnya mengikuti rumus model: stres kering hilang di ETc, stres basah mulai di ambang.
+  slider.style.setProperty("--zona", "linear-gradient(to right, #b5793a 0%, #7cb855 " + persen(butuh) +
+    ", #7cb855 " + persen(ambang) + ", #3d7fd0 " + persen(batas) + ", #2a5ba3 100%)");
+
+  // 2. Angka penanda di bawah slider. Titik tengah tombol geser bergerak dari 8px sampai lebar-8px.
+  const tanda = $("tanda");
+  tanda.innerHTML = "";
+  const lebar = tanda.clientWidth || 300;
+  const daftarTanda = [[butuh, "ETc " + Math.round(butuh)], [ambang, String(ambang)], [batas, String(batas)]];
+  daftarTanda.forEach(function ([nilai, teks], i) {
+    // Jika ETc terlalu dekat dengan angka ambang, tulisan ETc disembunyikan agar tidak bertumpuk
+    if (i === 0 && (posisi(ambang) - posisi(nilai)) * lebar < 36) teks = "";
+    const span = document.createElement("span");
+    span.style.left = "calc(8px + " + posisi(nilai).toFixed(4) + " * (100% - 16px))";
+    span.textContent = teks;
+    tanda.appendChild(span);
+  });
+
+  // 3. Label zona di samping angka hujan
+  let nama = "Cukup air";
+  let kelas = "cukup";
+  if (hujan < butuh) {
+    nama = "Kurang air";
+    kelas = "kering";
+  } else if (hujan > ambang) {
+    nama = "Terlalu basah";
+    kelas = "basah";
+  }
+  $("zona").textContent = nama;
+  $("zona").className = "zona " + kelas;
+  $("zona").title = "Kebutuhan air fase ini " + Math.round(butuh) + " mm/bulan; di atas " + ambang + " mm mulai terlalu basah";
+}
+
+
+// =====================================================================
+// Bagian 3: menampilkan gambar
+// =====================================================================
+
+// Menyusun parameter URL, misalnya "umur=70&hujan=120"
+function buatQuery(u) {
+  return "umur=" + u + "&hujan=" + $("hujan").value;
+}
+
+// Menunggu beberapa milidetik, dipakai di dalam fungsi async: await tunggu(90)
+function tunggu(ms) {
+  return new Promise(function (selesai) {
+    setTimeout(selesai, ms);
+  });
+}
+
+// Mengambil gambar dari server sebagai "blob" (isi file di memori) dan
+// mengembalikan alamat sementara yang bisa dipasang di <img>.
+function ambilGambar(url) {
+  return fetch(url)
+    .then(function (jawaban) {
+      if (!jawaban.ok) throw Error("render gagal");
+      return jawaban.blob();
+    })
+    .then(function (berkas) {
+      return URL.createObjectURL(berkas);
+    });
+}
+
+// Memasang alamat sementara di <img>, lalu menghapus alamat lama dari memori
+function pasangGambar(img, alamat) {
+  const lama = img.dataset.blob;
+  img.src = alamat;
+  img.dataset.blob = alamat;
+  if (lama) URL.revokeObjectURL(lama);
+}
+
+// Cara 1 - memudar: gambar baru dimuat di <img> belakang, lalu ditukar dengan efek memudar.
+// Dipakai saat hujan diubah atau fase turun.
+function tampilkanPudar(url, nomor) {
+  return new Promise(function (selesai) {
+    const belakang = $(gambarDepan === "A" ? "gambarB" : "gambarA");
+    const depan = $(gambarDepan === "A" ? "gambarA" : "gambarB");
+    belakang.onload = function () {
+      if (nomor === nomorPermintaan) {   // abaikan jika sudah ada permintaan yang lebih baru
+        belakang.style.opacity = 1;
+        depan.style.opacity = 0;
+        gambarDepan = gambarDepan === "A" ? "B" : "A";
+        $("status").textContent = "";
+      }
+      selesai();
+    };
+    belakang.onerror = function () {
+      if (nomor === nomorPermintaan) $("status").textContent = "Gagal merender gambar.";
+      selesai();
+    };
+    const lama = belakang.dataset.blob;
+    delete belakang.dataset.blob;
+    belakang.src = url;
+    if (lama) URL.revokeObjectURL(lama);
+  });
+}
+
+// Cara 2 - langsung: gambar yang terlihat langsung diganti tanpa memudar.
+// Dipakai saat slider umur digeser dan saat tombol Putar berjalan, agar terasa cepat.
+async function tampilkanLangsung(url, nomor) {
+  try {
+    const alamat = await ambilGambar(url);
+    if (nomor !== nomorPermintaan) {
+      URL.revokeObjectURL(alamat);
+      return;
+    }
+    pasangGambar($(gambarDepan === "A" ? "gambarA" : "gambarB"), alamat);
     $("status").textContent = "";
-    $("unduh").href = url;
-  };
-  belakang.onerror = function () {
+  } catch (galat) {
     if (nomor === nomorPermintaan) $("status").textContent = "Gagal merender gambar.";
-  };
-  belakang.src = url;
+  }
+}
+
+// Cara 3 - animasi tumbuh saat fase naik.
+// Umur dinaikkan dari awal sampai akhir fase dalam beberapa langkah. Server menggambar
+// setiap langkah (bentuk di antara fase lama dan fase baru), lalu diputar berurutan.
+// umurLama: umur yang terlihat sebelumnya. Jika masih di fase yang sama, animasi mulai dari situ.
+async function animasiTumbuh(nomor, umurLama) {
+  let [mulai, akhir] = daftarFase[fase].umur;
+  if (umurLama > mulai && umurLama < akhir) mulai = umurLama;
+  const depan = $(gambarDepan === "A" ? "gambarA" : "gambarB");
+
+  // 1. Minta semua bingkai sekaligus agar server merender bersamaan
+  const daftarUmur = [];
+  const permintaan = [];
+  for (let k = 1; k <= JUMLAH_BINGKAI; k++) {
+    const t = k / JUMLAH_BINGKAI;
+    const halus = 1 - (1 - t) * (1 - t);   // cepat di awal, melambat di akhir
+    const u = Math.round((mulai + (akhir - mulai) * halus) * 10) / 10;
+    daftarUmur.push(u);
+    permintaan.push(ambilGambar("/render.png?" + buatQuery(u)));
+  }
+
+  // 2. Tampilkan bingkai satu per satu. Slider umur ikut bergerak.
+  for (let k = 0; k < permintaan.length; k++) {
+    let alamat;
+    try {
+      [alamat] = await Promise.all([permintaan[k], tunggu(JEDA_BINGKAI)]);
+    } catch (galat) {
+      if (nomor === nomorPermintaan) await tampilkanPudar("/render.png?" + buatQuery(umur), nomor);
+      return;
+    }
+    if (nomor !== nomorPermintaan) {   // pengguna sudah memilih yang lain: hentikan animasi
+      URL.revokeObjectURL(alamat);
+      permintaan.slice(k + 1).forEach(function (p) {
+        p.then(URL.revokeObjectURL).catch(function () {});
+      });
+      return;
+    }
+    pasangGambar(depan, alamat);
+    tampilkanUmur(daftarUmur[k]);
+  }
+  $("status").textContent = "";
 }
 
 // Menampilkan kondisi tanaman yang diterima dari /api/info
 function tampilkanInfo(hasil) {
   const kondisi = hasil.kondisi;
-  $("badge").textContent = "Fase " + (kondisi.fase + 1) + ": " + kondisi.nama + " (" + kondisi.hari + ")";
+  $("badge").textContent = "Fase " + (kondisi.fase + 1) + ": " + kondisi.nama + " · " + teksUmur(umur);
   $("o_indeks").textContent = kondisi.indeks_kondisi + "/100";
   $("o_daun").textContent = kondisi.jumlah_daun;
   $("o_mutu").textContent = kondisi.kategori_simulasi;
@@ -88,22 +278,39 @@ function tampilkanGagal() {
   $("o_catatan").textContent = "Informasi simulasi gagal dimuat.";
 }
 
-// Fungsi utama: dipanggil setiap kali fase atau curah hujan berubah
-function perbarui() {
+// Fungsi utama: dipanggil setiap kali umur, fase, atau curah hujan berubah.
+// cara = "pudar" (bawaan), "langsung", atau "tumbuh". Hasilnya Promise yang selesai
+// setelah gambar tampil, sehingga tombol Putar bisa menunggu.
+function perbarui(cara) {
   $("v_hujan").textContent = $("hujan").value;
-  const query = buatQuery();
+  fase = faseDariUmur(umur);
+  aturZonaHujan();
   nomorPermintaan = nomorPermintaan + 1;
   const nomor = nomorPermintaan;
+  const query = buatQuery(umur);
 
-  // 1. Minta gambar baru. "t=" + waktu agar browser tidak memakai gambar lama dari cache.
+  // 1. Minta gambar baru dengan cara yang dipilih
   $("status").textContent = "Merender...";
-  tampilkanGambar("/render.png?" + query + "&t=" + Date.now(), nomor);
+  const umurLama = umurTampil;
+  umurTampil = umur;
+  let selesai;
+  if (cara === "tumbuh" && !hematGerak) {
+    selesai = animasiTumbuh(nomor, umurLama);
+  } else {
+    tampilkanUmur(umur);
+    // "t=" + waktu agar browser tidak memakai gambar lama dari cache
+    const url = "/render.png?" + query + "&t=" + Date.now();
+    selesai = cara === "langsung" ? tampilkanLangsung(url, nomor) : tampilkanPudar(url, nomor);
+  }
+  faseTampil = fase;
+  $("unduh").href = "/render.png?" + query;
 
-  // 2. Tandai tombol fase yang aktif
-  const tombolFase = document.querySelectorAll(".chip");
-  tombolFase.forEach(function (tombol, i) {
+  // 2. Tandai tombol fase yang aktif; tombol panah dimatikan di fase pertama/terakhir
+  document.querySelectorAll(".chip").forEach(function (tombol, i) {
     tombol.classList.toggle("on", i === fase);
   });
+  $("prev").disabled = fase <= 0;
+  $("next").disabled = fase >= daftarFase.length - 1;
 
   // 3. Minta informasi kondisi tanaman
   fetch("/api/info?" + query)
@@ -118,9 +325,7 @@ function perbarui() {
       if (nomor === nomorPermintaan) tampilkanGagal();
     });
 
-  // 4. Tombol sebelumnya/berikutnya dimatikan di fase pertama/terakhir
-  $("prev").disabled = fase <= 0;
-  $("next").disabled = fase >= daftarFase.length - 1;
+  return selesai;
 }
 
 // Mengubah struktur scene graph menjadi teks bertingkat, contoh:
@@ -140,21 +345,56 @@ function tulisPohon(node, tingkat) {
 
 
 // =====================================================================
-// Bagian 2: memilih fase dan memutar semua fase
+// Bagian 4: memilih fase, menggeser umur, dan memutar pertumbuhan
 // =====================================================================
 
+// Memilih fase: umur dipindah ke akhir fase itu (tanaman tumbuh penuh pada fase tersebut).
+// Jika fase naik, tanaman ditampilkan dengan animasi tumbuh.
 function pilihFase(nomor) {
-  // Batasi agar tetap di antara fase pertama dan terakhir
-  fase = Math.max(0, Math.min(daftarFase.length - 1, nomor));
-  perbarui();
+  nomor = Math.max(0, Math.min(daftarFase.length - 1, nomor));
+  umur = daftarFase[nomor].umur[1];
+  const naik = nomor > faseTampil || (nomor === faseTampil && umur > umurTampil);
+  perbarui(naik ? "tumbuh" : "pudar");
 }
 
-function hentikanPutar() {
-  if (timerPutar) {
-    clearInterval(timerPutar);
-    timerPutar = null;
-    $("play").innerHTML = "&#9654; Putar semua fase";
+// Slider umur: gambar diminta lagi hanya setelah gambar sebelumnya selesai,
+// agar server tidak kebanjiran permintaan saat slider digeser cepat.
+async function perbaruiUmur() {
+  if (sibuk) {
+    antri = true;
+    return;
   }
+  sibuk = true;
+  do {
+    antri = false;
+    await perbarui("langsung");
+  } while (antri);
+  sibuk = false;
+}
+
+$("umur").addEventListener("input", function () {
+  hentikanPutar();
+  umur = Number($("umur").value);
+  $("v_umur").textContent = "hari ke-" + umur;
+  perbaruiUmur();
+});
+
+function hentikanPutar() {
+  putarAktif = false;
+  $("play").innerHTML = "&#9654; Putar pertumbuhan";
+}
+
+// Tombol Putar: umur dinaikkan sedikit demi sedikit sampai panen,
+// sehingga tanaman terlihat tumbuh terus dari bibit.
+async function putar() {
+  putarAktif = true;
+  $("play").innerHTML = "&#9208; Jeda";
+  if (umur >= umurMaks()) umur = 0;   // sudah di akhir: mulai lagi dari benih
+  while (putarAktif && umur < umurMaks()) {
+    umur = Math.min(umurMaks(), umur + LANGKAH_PUTAR);
+    await Promise.all([perbarui("langsung"), tunggu(60)]);
+  }
+  hentikanPutar();
 }
 
 $("prev").onclick = function () {
@@ -164,29 +404,21 @@ $("prev").onclick = function () {
 
 $("next").onclick = function () {
   hentikanPutar();
-  pilihFase(fase + 1);
+  // Jika tanaman belum tumbuh penuh di fase ini, tombol -> menumbuhkan sampai akhir fase ini dulu
+  pilihFase(umur < daftarFase[fase].umur[1] ? fase : fase + 1);
 };
 
 $("play").onclick = function () {
-  if (timerPutar) {          // sedang berputar: tombol berfungsi sebagai "Jeda"
+  if (putarAktif) {          // sedang berputar: tombol berfungsi sebagai "Jeda"
     hentikanPutar();
-    return;
+  } else {
+    putar();
   }
-  if (fase >= daftarFase.length - 1) pilihFase(0);   // mulai lagi dari fase 1
-  $("play").innerHTML = "&#9208; Jeda";
-  // Pindah ke fase berikutnya setiap 2,2 detik
-  timerPutar = setInterval(function () {
-    if (fase >= daftarFase.length - 1) {
-      hentikanPutar();
-      return;
-    }
-    pilihFase(fase + 1);
-  }, 2200);
 };
 
 
 // =====================================================================
-// Bagian 3: data curah hujan BPS dan mode manual
+// Bagian 5: data curah hujan BPS dan mode manual
 // =====================================================================
 
 // Mengisi <select> dengan pilihan baru, tanpa menghapus pilihan "- manual -"
@@ -245,6 +477,7 @@ function terapkanData() {
     const nilaiTurun = aturModeManual();
     $("ketdata").textContent = "Pilih bulan untuk memakai data BPS, atau atur slider secara manual (0-" + MAKS_MANUAL + " mm).";
     aturSumber(null);
+    aturZonaHujan();
     if (nilaiTurun) perbarui();
     return;
   }
@@ -281,6 +514,8 @@ $("hujan").addEventListener("input", function () {
   aturModeManual();
   $("ketdata").textContent = "Mode manual (0-" + MAKS_MANUAL + " mm).";
   aturSumber(null);
+  aturZonaHujan();   // warna zona langsung diperbarui tanpa menunggu gambar
+  $("v_hujan").textContent = $("hujan").value;
 
   // Tunggu 120 ms setelah slider berhenti, baru minta gambar baru
   clearTimeout(timerTunda);
@@ -293,7 +528,7 @@ $("bukaModel").onclick = () => $("dlgModel").showModal();
 
 
 // =====================================================================
-// Bagian 4: persiapan saat halaman pertama kali dibuka
+// Bagian 6: persiapan saat halaman pertama kali dibuka
 // =====================================================================
 
 async function mulai() {
@@ -326,7 +561,8 @@ async function mulai() {
   isiPilihan("bulan", unik(data.map(r => r.bulan)));
 
   terapkanData();
-  perbarui();
+  $("umur").max = umurMaks();
+  pilihFase(0);   // tanaman tumbuh dari kecambah sampai akhir persemaian
 }
 
 mulai().catch(function () {

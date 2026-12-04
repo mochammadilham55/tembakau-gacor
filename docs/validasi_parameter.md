@@ -12,5 +12,10 @@ Stres basah visual = clamp((hujan - 180)/(450 - 180), 0, 1). Kedua ambang masih 
 - Setyoningrum dkk. (2021): https://doi.org/10.25047/agropross.2021.203
 - Kandidat referensi morfologi lokal: https://garuda.kemdiktisaintek.go.id/documents/detail/4975076
 - Kandidat respons kekeringan: https://doi.org/10.1007/s10725-025-01318-2
+- Musim tanam Na-Oogst (akhir kemarau, panen musim hujan): Muktianto & Diartho (2018), Caraka Tani 33(2):116, https://doi.org/10.20961/carakatani.v33i2.20598; Harlianingtyas dkk. (2021), Jurnal Ilmiah Inovasi 21(2):88, https://doi.org/10.25047/jii.v21i2.2615
+- Umur bibit 40-55 hari setelah semai, panen 65/75/90 HST (varietas Rudau, bukan Besuki): Fefriyanti & Candra (2024), Complex 1(2):63-65, https://doi.org/10.66341/complex.v1i2.41
+- Genangan menurunkan tinggi tanaman (kualitatif, tanpa ambang mm): Nurhidayati dkk. (2017), Bioscience Research 14(3):575, 580
+
+Belum ada jurnal terverifikasi untuk ET0 4 mm/hari, ambang 180/450 mm/bulan, dan hujan efektif; ketiganya tetap asumsi model.
 
 Validasi berikutnya memerlukan ET0 lokal, hujan efektif, data tanah dan pengamatan tanaman independen. Referensi kandidat morfologi dan kekeringan belum digunakan sebagai dasar angka.
